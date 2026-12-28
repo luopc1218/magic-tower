@@ -113,7 +113,7 @@ const SPRITE_KEYS: string[] = [
   ...ANIMATED_MONSTERS,
 ];
 
-export const SPRITE_VERSION = 'v112_hd2d_11';
+export const SPRITE_VERSION = 'v112_hd2d_18';
 
 export function spriteUrl(key: string): string {
   return `/sprites/${key}.png?v=${SPRITE_VERSION}`;

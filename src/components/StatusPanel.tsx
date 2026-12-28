@@ -41,6 +41,7 @@ const SHIELD_ICON: Record<number, string> = {
 export const StatusPanel: React.FC<StatusPanelProps> = ({
   floor,
   floorName,
+  floorSubtitle,
   hero,
   steps,
   playSeconds,
@@ -55,150 +56,175 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
   const ss = playSeconds % 60;
   const pad = (n: number) => String(n).padStart(2, '0');
   const timeStr = hh > 0 ? `${pad(hh)}:${pad(mm)}:${pad(ss)}` : `${pad(mm)}:${pad(ss)}`;
-  const logListRef = useRef<HTMLDivElement | null>(null);
 
+  const refMaxHp = Math.max(1000, hero.level * 1000);
+  const hpOrbPct = Math.max(12, Math.min(100, Math.round((hero.hp / refMaxHp) * 100)));
+  const expOrbPct = Math.max(14, Math.min(100, Math.round(((hero.exp % 100) / 100) * 100) || (hero.exp > 0 ? 100 : 14)));
+
+  const logListRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const el = logListRef.current;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
-    }
+    if (el) el.scrollTop = el.scrollHeight;
   }, [logs]);
 
   return (
-    <aside className="status-panel">
-      <div className="gothic-box hud-floor">
-        <span className="hud-floor-num">{floorLabel}</span>
-        <span className="hud-floor-name">{floor === 0 ? '魔塔入口' : floorName}</span>
-      </div>
-
-      <div className="gothic-box">
-        <div className="hero-header">
-          <div className="hero-identity">
-            <img src={spriteUrl('hero_down_0')} alt="勇者" className="hero-avatar" />
-            <div>
-              <div className="hero-title">勇者</div>
-              <div className="hero-steps-sub">
-                步数 {steps} · {timeStr}
-              </div>
-            </div>
-          </div>
-          <span className="hero-lv">等级 {hero.level}</span>
+    <div className="game-hud-layer">
+      {/* 1. 顶部中央：悬浮雕石楼层徽章 */}
+      <div className="hud-top-crest">
+        <div className="crest-main">
+          <span className="crest-orn">❖</span>
+          <span className="crest-floor">{floorLabel}</span>
+          <span className="crest-sep">·</span>
+          <span className="crest-sub">{floor === 0 ? '魔塔入口' : floorSubtitle || floorName}</span>
+          <span className="crest-orn">❖</span>
         </div>
-
-        <div className="stat-grid">
-          <div className="stat-row hp">
-            <span className="stat-label">生命</span>
-            <span className="stat-val">{hero.hp}</span>
-          </div>
-          <div className="stat-row atk">
-            <span className="stat-label">攻击</span>
-            <span className="stat-val">{hero.atk}</span>
-          </div>
-          <div className="stat-row def">
-            <span className="stat-label">防御</span>
-            <span className="stat-val">{hero.def}</span>
-          </div>
-          <div className="stat-row gold">
-            <span className="stat-label">金币</span>
-            <span className="stat-val">{hero.gold}</span>
-          </div>
-          <div className="stat-row exp">
-            <span className="stat-label">经验</span>
-            <span className="stat-val">{hero.exp}</span>
-          </div>
-        </div>
-
-        <div className="equip-strip">
-          <div className="equip-item">
-            {hero.weaponTier > 0 ? (
-              <img src={spriteUrl(WEAPON_ICON[hero.weaponTier])} alt="" className="hud-px-icon" />
-            ) : (
-              <span className="equip-empty-mark">拳</span>
-            )}
-            <span>{hero.weaponName}</span>
-          </div>
-          <div className="equip-item">
-            {hero.shieldTier > 0 ? (
-              <img src={spriteUrl(SHIELD_ICON[hero.shieldTier])} alt="" className="hud-px-icon" />
-            ) : (
-              <span className="equip-empty-mark">无</span>
-            )}
-            <span>{hero.shieldName}</span>
-          </div>
+        <div className="crest-meta">
+          <span>步数 {steps}</span>
+          <span>·</span>
+          <span>{timeStr}</span>
         </div>
       </div>
 
-      <div className="gothic-box keys-row">
-        <div className="key-cell yellow">
-          <img src={spriteUrl('i_key_yellow')} alt="黄钥匙" className="hud-px-icon" />
-          <span className="key-num">{hero.keys.yellow}</span>
-        </div>
-        <div className="key-cell blue">
-          <img src={spriteUrl('i_key_blue')} alt="蓝钥匙" className="hud-px-icon" />
-          <span className="key-num">{hero.keys.blue}</span>
-        </div>
-        <div className="key-cell red">
-          <img src={spriteUrl('i_key_red')} alt="红钥匙" className="hud-px-icon" />
-          <span className="key-num">{hero.keys.red}</span>
-        </div>
-      </div>
-
-      <div className="gothic-box">
-        <div className="relic-grid">
-          <div className={`relic-chip ${hero.hasBook ? 'owned' : ''}`}>
-            <img src={spriteUrl('i_book')} alt="" className="hud-px-icon sm" />
-            <span>圣光徽 [L]</span>
-          </div>
-          <div className={`relic-chip ${hero.hasFlyer ? 'owned' : ''}`}>
-            <img src={spriteUrl('i_flyer')} alt="" className="hud-px-icon sm" />
-            <span>罗盘 [G]</span>
-          </div>
-          <div className={`relic-chip ${hero.hasCross ? 'owned' : ''}`}>
-            <img src={spriteUrl('i_cross')} alt="" className="hud-px-icon sm" />
-            <span>十字架</span>
-          </div>
-          <div className={`relic-chip ${hero.hasHammer ? 'owned' : ''}`}>
-            <img src={spriteUrl('i_pickaxe')} alt="" className="hud-px-icon sm" />
-            <span>星光神榔</span>
-          </div>
-        </div>
-
-        {(hero.hasIceWand || hero.hasFireWand || hero.hasHeartWand) && (
-          <div className="wand-row">
-            <span className={hero.hasIceWand ? 'owned ice' : ''}>
-              <img src={spriteUrl('i_wand_ice')} alt="" className="hud-px-icon sm" /> 冰
-            </span>
-            <span className={hero.hasFireWand ? 'owned fire' : ''}>
-              <img src={spriteUrl('i_wand_fire')} alt="" className="hud-px-icon sm" /> 炎
-            </span>
-            <span className={hero.hasHeartWand ? 'owned heart' : ''}>
-              <img src={spriteUrl('i_wand_heart')} alt="" className="hud-px-icon sm" /> 心
-            </span>
-          </div>
-        )}
-      </div>
-
-      <div className="gothic-box hud-keys-help">
-        <span className={canUndo ? '' : 'dim'}>Z 撤回</span>
-        <span>Q 存读档</span>
-        <span className={showDamageOverlay ? 'on' : 'dim'}>V 显伤</span>
-        <span className={muted ? 'dim' : 'on'}>M {muted ? '静音' : '音效'}</span>
-        <span>ESC 标题</span>
-      </div>
-
-      <div className="gothic-box hud-log-box">
-        <div className="hud-log-title">行动纪事</div>
-        <div className="hud-log-list" ref={logListRef}>
+      {/* 2. 左下角：半透明浮空游戏战斗/行动纪事流（支持滚轮翻看，无网页卡片边框） */}
+      <div className="hud-floating-log">
+        <div className="floating-log-list" ref={logListRef}>
           {logs.map((entry) => (
-            <div key={entry.id} className={`hud-log-item kind-${entry.kind}`}>
-              <span className="hud-log-fl">
-                {entry.floor === 0 ? '0F' : entry.floor === 24 ? 'B1' : `${entry.floor}F`}
+            <div key={entry.id} className={`flog-line kind-${entry.kind}`}>
+              <span className="flog-fl">
+                [{entry.floor === 0 ? '0F' : entry.floor === 24 ? 'B1' : `${entry.floor}F`}]
               </span>
-              <span className="hud-log-txt">{entry.text}</span>
+              <span className="flog-txt">{entry.text}</span>
             </div>
           ))}
         </div>
       </div>
-    </aside>
+
+      {/* 3. 底部中央：经典暗黑破坏神 2 双球锻铁操作台（左红血球 + 中央腰带与属性 + 右蓝经验球） */}
+      <div className="hud-bottom-dock">
+        {/* 左侧鲜血生命球 */}
+        <div className="dock-orb-frame left">
+          <div className="dock-orb-glass">
+            <div className="dock-orb-fill hp" style={{ height: `${hpOrbPct}%` }} />
+            <div className="dock-orb-gloss" />
+            <div className="dock-orb-readout">
+              <span className="dock-orb-lbl">生命</span>
+              <strong>{hero.hp}</strong>
+            </div>
+          </div>
+        </div>
+
+        {/* 中央锻铁石板操作台 */}
+        <div className="dock-center-deck">
+          {/* 上排：勇者肖像、等级、攻击、防御、金币 */}
+          <div className="dock-stats-strip">
+            <div className="dock-hero-badge">
+              <img src={spriteUrl('hero_down_0')} alt="勇者" className="dock-avatar" />
+              <span className="dock-lv">Lv.{hero.level}</span>
+            </div>
+            <div className="dock-stat atk">
+              <span>攻</span>
+              <strong>{hero.atk}</strong>
+            </div>
+            <div className="dock-stat def">
+              <span>防</span>
+              <strong>{hero.def}</strong>
+            </div>
+            <div className="dock-stat gold">
+              <span>金</span>
+              <strong>{hero.gold}</strong>
+            </div>
+          </div>
+
+          {/* 下排：暗黑2 经典腰带槽位（武器 / 盾牌 / 三色钥匙 / 圣物与灵杖） */}
+          <div className="dock-belt-strip">
+            <div className={`belt-slot equip tier-${hero.weaponTier}`} title={hero.weaponName}>
+              {hero.weaponTier > 0 ? (
+                <img src={spriteUrl(WEAPON_ICON[hero.weaponTier])} alt="" />
+              ) : (
+                <span className="belt-empty">拳</span>
+              )}
+            </div>
+            <div className={`belt-slot equip tier-${hero.shieldTier}`} title={hero.shieldName}>
+              {hero.shieldTier > 0 ? (
+                <img src={spriteUrl(SHIELD_ICON[hero.shieldTier])} alt="" />
+              ) : (
+                <span className="belt-empty">盾</span>
+              )}
+            </div>
+
+            <div className="belt-divider" />
+
+            <div className="belt-slot key">
+              <img src={spriteUrl('i_key_yellow')} alt="黄" />
+              <em className="slot-cnt">{hero.keys.yellow}</em>
+            </div>
+            <div className="belt-slot key">
+              <img src={spriteUrl('i_key_blue')} alt="蓝" />
+              <em className="slot-cnt">{hero.keys.blue}</em>
+            </div>
+            <div className="belt-slot key">
+              <img src={spriteUrl('i_key_red')} alt="红" />
+              <em className="slot-cnt">{hero.keys.red}</em>
+            </div>
+
+            <div className="belt-divider" />
+
+            <div className={`belt-slot relic ${hero.hasBook ? 'owned' : ''}`} title="圣光徽 [L]">
+              <img src={spriteUrl('i_book')} alt="" />
+              <em className="slot-kbd">L</em>
+            </div>
+            <div className={`belt-slot relic ${hero.hasFlyer ? 'owned' : ''}`} title="风之罗盘 [G]">
+              <img src={spriteUrl('i_flyer')} alt="" />
+              <em className="slot-kbd">G</em>
+            </div>
+            <div className={`belt-slot relic ${hero.hasCross ? 'owned' : ''}`} title="幸运十字架">
+              <img src={spriteUrl('i_cross')} alt="" />
+            </div>
+            <div className={`belt-slot relic ${hero.hasHammer ? 'owned' : ''}`} title="星光神榔">
+              <img src={spriteUrl('i_pickaxe')} alt="" />
+            </div>
+
+            {(hero.hasIceWand || hero.hasFireWand || hero.hasHeartWand) && (
+              <>
+                <div className="belt-divider" />
+                <div className={`belt-slot relic ${hero.hasIceWand ? 'owned' : ''}`} title="冰之灵杖">
+                  <img src={spriteUrl('i_wand_ice')} alt="" />
+                </div>
+                <div className={`belt-slot relic ${hero.hasFireWand ? 'owned' : ''}`} title="炎之灵杖">
+                  <img src={spriteUrl('i_wand_fire')} alt="" />
+                </div>
+                <div className={`belt-slot relic ${hero.hasHeartWand ? 'owned' : ''}`} title="心之灵杖">
+                  <img src={spriteUrl('i_wand_heart')} alt="" />
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* 右侧深蓝秘法经验球 */}
+        <div className="dock-orb-frame right">
+          <div className="dock-orb-glass">
+            <div className="dock-orb-fill exp" style={{ height: `${expOrbPct}%` }} />
+            <div className="dock-orb-gloss" />
+            <div className="dock-orb-readout">
+              <span className="dock-orb-lbl">经验</span>
+              <strong>{hero.exp}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. 右下角：极简游戏按键刻纹 */}
+      <div className="hud-floating-keys">
+        <span>Q/E 旋转</span>
+        <span>G 跳层</span>
+        <span className={canUndo ? '' : 'dim'}>Z 撤回</span>
+        <span>F 存档</span>
+        <span className={showDamageOverlay ? 'on' : 'dim'}>V 显伤</span>
+        <span>O 设置</span>
+        <span className={muted ? 'dim' : 'on'}>M {muted ? '静音' : '音效'}</span>
+        <span>ESC 标题</span>
+      </div>
+    </div>
   );
 };

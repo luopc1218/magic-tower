@@ -137,16 +137,15 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
         if (cancelled) return;
         const { dmg, isCrit, monsterHpAfter } = step;
 
-        // ========== 勇者回合（165ms）：蓄力 -> 挥斩/重拳 -> 命中（原版 Lv/200 2倍暴击！） ==========
+        // ========== 勇者回合（190ms）：蓄力(50ms) -> 挥拳/挥斩爆发(75ms，清晰可见) -> 命中收招(65ms) ==========
         setTurn('hero');
         setHeroPhase('windup');
-        await waitScaled(45);
+        await waitScaled(50);
         if (cancelled) return;
 
         setHeroPhase('smear');
-        if (isCrit) sound.heavySlash(); // 原版暴击重斩音效 music_08
-        else sound.swordSlash();
-        await waitScaled(35);
+        sound.heroAttack(battle.weaponTier ?? 0, battle.monster.id, isCrit);
+        await waitScaled(75);
         if (cancelled) return;
 
         setHeroPhase('follow');
@@ -155,7 +154,7 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
         setSlashKey((k) => k + 1);
         setMonsterPopup(isCrit ? `暴击! -${dmg}` : `-${dmg}`);
         setMonsterHp(monsterHpAfter);
-        await waitScaled(isCrit ? 120 : 85);
+        await waitScaled(isCrit ? 115 : 65);
         if (cancelled) return;
 
         setIsCritFlash(false);
@@ -182,11 +181,11 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
         if (battle.monsterDmgPerHit > 0) {
           setHeroPhase('guard_hit');
           setHeroPopup(`-${battle.monsterDmgPerHit}`);
-          sound.heroHurt();
+          sound.monsterAttack(battle.monster.id, battle.shieldTier ?? 0, false);
         } else {
           setHeroPhase('guard');
           setHeroPopup('0');
-          sound.shieldBlock();
+          sound.monsterAttack(battle.monster.id, battle.shieldTier ?? 0, true);
         }
         currHeroHp = Math.max(1, currHeroHp - battle.monsterDmgPerHit);
         setHeroHp(currHeroHp);

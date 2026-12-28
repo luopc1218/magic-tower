@@ -15,6 +15,7 @@ import { ITEMS } from './data/items';
 import { V112_DIALOGUES } from './data/dialogues';
 import { calculateCombat } from './engine/combat';
 import { sound } from './engine/sound';
+import { GameSettings, loadSettings, saveSettings } from './engine/settings';
 import {
   listSaveSlots,
   loadAutoSnapshot,
@@ -22,10 +23,12 @@ import {
   saveAutoSnapshot,
   saveToSlot,
 } from './engine/storage';
-import { GameCanvas, HeroMotion } from './components/GameCanvas';
+import { HeroMotion } from './components/GameCanvas';
+import { GameCanvas3D } from './components/GameCanvas3D';
 import { StatusPanel } from './components/StatusPanel';
 import { ActiveBattle, BattleOverlay, BattleResult } from './components/BattleOverlay';
 import { TitleScreen } from './components/TitleScreen';
+import { SettingsModal } from './components/SettingsModal';
 import {
   BestiaryModal,
   DialogueBox,
@@ -102,9 +105,19 @@ export default function App() {
   const [actionLogs, setActionLogs] = useState<
     Array<{ id: number; floor: number; text: string; kind: 'combat' | 'item' | 'shop' | 'event' | 'system' }>
   >(() => [{ id: 1, floor: 0, text: '踏入魔塔，与上方仙子对话开始冒险', kind: 'event' }]);
+  const [screenPopups, setScreenPopups] = useState<
+    Array<{ id: number; text: string; kind: 'combat' | 'item' | 'shop' | 'event' | 'system' | 'warn' }>
+  >([]);
   const logIdRef = useRef(2);
   const setToast = useCallback((text: string) => {
     const fl = gameRef.current.currentFloor;
+    const isWarn =
+      text.includes('无法') ||
+      text.includes('缺少') ||
+      text.includes('打不过') ||
+      text.includes('不足') ||
+      text.includes('紧闭') ||
+      text.includes('封锁');
     const kind: 'combat' | 'item' | 'shop' | 'event' | 'system' =
       text.includes('讨伐') || text.includes('击败') || text.includes('打不过') || text.includes('无法对')
         ? 'combat'
@@ -115,10 +128,17 @@ export default function App() {
             : text.includes('抵达') || text.includes('打开') || text.includes('发现') || text.includes('传送') || text.includes('封印')
               ? 'event'
               : 'system';
+    const id = logIdRef.current++;
     setActionLogs((prev) => [
       ...prev.slice(-79),
-      { id: logIdRef.current++, floor: fl, text, kind },
+      { id, floor: fl, text, kind },
     ]);
+    // 同步在屏幕中央偏上方弹出一次醒目提示，2.6 秒后自动淡出消失
+    const popupKind = isWarn ? 'warn' : kind;
+    setScreenPopups((prev) => [...prev.slice(-2), { id, text, kind: popupKind }]);
+    window.setTimeout(() => {
+      setScreenPopups((prev) => prev.filter((p) => p.id !== id));
+    }, 2600);
   }, []);
   const [dialogue, setDialogue] = useState<DialogueState | null>(null);
   const [activeShop, setActiveShop] = useState<ShopType | null>(null);
@@ -126,9 +146,27 @@ export default function App() {
   const [showBestiary, setShowBestiary] = useState(false);
   const [showFlyer, setShowFlyer] = useState(false);
   const [showSaveLoad, setShowSaveLoad] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showVictory, setShowVictory] = useState(false);
-  const [showDamageOverlay, setShowDamageOverlay] = useState(true);
+  const [floorCurtain, setFloorCurtain] = useState<{
+    phase: 'in' | 'out';
+    title: string;
+    subtitle: string;
+  } | null>(null);
+  const curtainTimerRef = useRef<number[]>([]);
+  const [settings, setSettings] = useState<GameSettings>(() => loadSettings());
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const showDamageOverlay = settings.showDamage;
+  const updateSettings = useCallback((next: GameSettings) => {
+    setSettings(next);
+    saveSettings(next);
+    sound.setAudioProfile(next.audioProfile);
+  }, []);
   const [muted, setMuted] = useState(false);
+  const [cameraYawStep, setCameraYawStep] = useState(0);
+  const cameraYawRef = useRef(0);
+  cameraYawRef.current = cameraYawStep;
   const [saveSlots, setSaveSlots] = useState(() => listSaveSlots(5));
 
   const [floatingEffects, setFloatingEffects] = useState<FloatingEffect[]>([]);
@@ -154,7 +192,12 @@ export default function App() {
     }
   }, [dialogue?.lines, dialogue?.currentIndex]);
 
-  // 仅在进入游戏后按楼层自动切换原版 V1.12 BGM
+  // 初始化并同步统一音频方案（重制版 / 改编版 / 原版）
+  useEffect(() => {
+    sound.setAudioProfile(settings.audioProfile);
+  }, [settings.audioProfile]);
+
+  // 仅在进入游戏后按楼层自动切换 BGM
   useEffect(() => {
     if (!inTitle) {
       sound.playFloorBgm(game.currentFloor);
@@ -215,14 +258,46 @@ export default function App() {
   }, []);
 
   const anyModalOpen = Boolean(
-    inTitle || dialogue || activeShop || activeBattle || showBestiary || showFlyer || showSaveLoad || showVictory
+    inTitle ||
+      dialogue ||
+      activeShop ||
+      activeBattle ||
+      showBestiary ||
+      showFlyer ||
+      showSaveLoad ||
+      showSettings ||
+      showVictory ||
+      floorCurtain
   );
 
-  // 战斗演出结束后正式结算战果（采用原版 V1.12 真实暴击后的实际战损）
-  const handleBattleComplete = useCallback(
-    (result: BattleResult) => {
-      const battle = activeBattle;
-      if (!battle) return;
+  // 经典 JRPG 上下层黑屏过渡演出：淡入纯黑 -> 黑屏期间静默切换 3D 楼层并居中镜头 -> 淡出展现新楼层
+  const runFloorTransition = useCallback(
+    (title: string, subtitle: string, commitFloor: () => void) => {
+      curtainTimerRef.current.forEach((id) => window.clearTimeout(id));
+      curtainTimerRef.current = [];
+      heldKeysRef.current = [];
+      motionEndAtRef.current = performance.now() + 520;
+      setFloorCurtain({ phase: 'in', title, subtitle });
+
+      const t1 = window.setTimeout(() => {
+        cameraYawRef.current = 0;
+        setCameraYawStep(0);
+        commitFloor();
+      }, 150);
+      const t2 = window.setTimeout(() => {
+        setFloorCurtain((cur) => (cur ? { ...cur, phase: 'out' } : null));
+      }, 280);
+      const t3 = window.setTimeout(() => {
+        setFloorCurtain(null);
+      }, 500);
+      curtainTimerRef.current = [t1, t2, t3];
+    },
+    []
+  );
+
+  // 统一战斗结算（支持完整战斗演出 & 跳过战斗瞬间结算，均采用原版 V1.12 真实暴击）
+  const resolveBattleOutcome = useCallback(
+    (battle: ActiveBattle, result: BattleResult) => {
       setActiveBattle(null);
 
       const prev = gameRef.current;
@@ -321,22 +396,31 @@ export default function App() {
 
       setGame(next);
     },
-    [activeBattle, pushUndo, spawnFlash, spawnFloat, setToast]
+    [pushUndo, spawnFlash, spawnFloat, setToast]
   );
 
-  // 核心单步移动与交互（纯同步读取 gameRef，零 React StrictMode 副作用竞争！）
+  const handleBattleComplete = useCallback(
+    (result: BattleResult) => {
+      if (!activeBattle) return;
+      resolveBattleOutcome(activeBattle, result);
+    },
+    [activeBattle, resolveBattleOutcome]
+  );
+
+  // 核心单步移动与交互（纯同步读取 gameRef，screenFacing 用于在 Q/E 旋转视角后保持角色朝向与屏幕一致）
   const tryStep = useCallback(
-    (dx: number, dy: number): boolean => {
+    (dx: number, dy: number, screenFacing?: Direction): boolean => {
       if (anyModalOpen) return false;
 
       const prev = gameRef.current;
       const facing: Direction =
-        dx === 1 ? 'right' : dx === -1 ? 'left' : dy === 1 ? 'down' : 'up';
+        screenFacing ?? (dx === 1 ? 'right' : dx === -1 ? 'left' : dy === 1 ? 'down' : 'up');
       const nx = prev.hero.x + dx;
       const ny = prev.hero.y + dy;
       const grid = prev.floors[prev.currentFloor];
 
       if (nx < 0 || nx >= 11 || ny < 0 || ny >= 11) {
+        heldKeysRef.current = heldKeysRef.current.filter((d) => d !== facing);
         setGame({ ...prev, hero: { ...prev.hero, facing } });
         return false;
       }
@@ -351,6 +435,7 @@ export default function App() {
         cell.kind === 'shop_right' ||
         cell.kind === 'boss_part'
       ) {
+        heldKeysRef.current = heldKeysRef.current.filter((d) => d !== facing);
         if (prev.hero.facing !== facing) {
           setGame({ ...prev, hero: { ...prev.hero, facing } });
         }
@@ -358,12 +443,14 @@ export default function App() {
       }
 
       if (cell.kind === 'shop_center') {
+        heldKeysRef.current = [];
         setGame({ ...prev, hero: { ...prev.hero, facing } });
         setActiveShop(prev.currentFloor === 11 ? 'gold_altar_11f' : 'gold_altar_3f');
         return false;
       }
 
       if (cell.kind === 'fake_wall') {
+        heldKeysRef.current = [];
         pushUndo(prev);
         const next = deepCloneSnapshot(prev);
         next.floors[next.currentFloor][ny][nx] = { kind: 'floor' };
@@ -415,10 +502,8 @@ export default function App() {
           pushUndo(prev);
           const next = deepCloneSnapshot(prev);
           next.floors[24][ny][nx] = { kind: 'floor' };
-          next.hero.x = nx;
-          next.hero.y = ny;
+          // 原地开门：勇者停在门前等待 3D 门开启完毕，绝不抢跑抽搐
           next.hero.facing = facing;
-          next.flags.steps += 1;
           next.flags.dragonAwakened = true;
           // 唤醒 26F 最终圣域的隐藏究极 Boss【魔龙】（191..199，中心战斗格 3,5）
           for (let r = 1; r <= 3; r++) {
@@ -429,27 +514,19 @@ export default function App() {
                   : { kind: 'boss_part', id: 'm_32' };
             }
           }
-          stepCountRef.current += 1;
+          heldKeysRef.current = [];
           spawnDoorAnim(nx, ny, 'door_iron');
-          const now = performance.now();
-          motionEndAtRef.current = now + 220;
-          setHeroMotion({
-            fromX: prev.hero.x,
-            fromY: prev.hero.y,
-            toX: nx,
-            toY: ny,
-            startTime: now + 80,
-            duration: 140,
-            stepIndex: stepCountRef.current,
-          });
+          motionEndAtRef.current = performance.now() + 290;
+          setHeroMotion(null);
           sound.openDoor();
           sound.secret();
           spawnFloat(nx, ny, '太古封印开启！', '#fde047');
           setToast('三灵杖破开了 24F 机关铁门！26F 隐藏终极 Boss【魔龙】已苏醒！');
           setDialogue({ lines: V112_DIALOGUES.dragon_seal_24f, currentIndex: 0 });
           setGame(next);
-          return true;
+          return false;
         }
+        heldKeysRef.current = [];
         sound.blocked();
         setToast(
           prev.currentFloor === 24
@@ -468,6 +545,7 @@ export default function App() {
         };
         const info = colorMap[cell.kind];
         if (prev.hero.keys[info.key] <= 0) {
+          heldKeysRef.current = [];
           sound.blocked();
           setToast(`缺少${info.label}`);
           setGame({ ...prev, hero: { ...prev.hero, facing } });
@@ -477,32 +555,22 @@ export default function App() {
         const next = deepCloneSnapshot(prev);
         next.hero.keys[info.key] -= 1;
         next.floors[next.currentFloor][ny][nx] = { kind: 'floor' };
-        next.hero.x = nx;
-        next.hero.y = ny;
+        // 原地先开门：勇者保持在门前，待 3D 门完全开启（290ms）后再继续移动
         next.hero.facing = facing;
-        next.flags.steps += 1;
-        stepCountRef.current += 1;
+        heldKeysRef.current = [];
         spawnDoorAnim(nx, ny, cell.kind);
-        const now = performance.now();
-        motionEndAtRef.current = now + 220;
-        setHeroMotion({
-          fromX: prev.hero.x,
-          fromY: prev.hero.y,
-          toX: nx,
-          toY: ny,
-          startTime: now + 80,
-          duration: 140,
-          stepIndex: stepCountRef.current,
-        });
+        motionEndAtRef.current = performance.now() + 290;
+        setHeroMotion(null);
         sound.openDoor();
         spawnFloat(nx, ny, `${info.label} -1`, '#fbbf24');
-        setToast(`使用${info.label}打开了大门。`);
+        setToast(`使用${info.label}打开了大门`);
         setGame(next);
-        return true;
+        return false;
       }
 
       // NPC 对话与商店
       if (cell.kind === 'npc' && cell.id) {
+        heldKeysRef.current = [];
         setGame({ ...prev, hero: { ...prev.hero, facing } });
         const fl = prev.currentFloor;
         const npcType = cell.id;
@@ -634,6 +702,7 @@ export default function App() {
         setGame({ ...prev, hero: { ...prev.hero, facing } });
 
         if (!preview.canWin) {
+          heldKeysRef.current = [];
           sound.blocked();
           if (preview.damage === Infinity) {
             setToast(`无法对「${monster.name}」破防（需要攻击 > ${monster.def}）！`);
@@ -644,7 +713,8 @@ export default function App() {
           return false;
         }
 
-        setActiveBattle({
+        heldKeysRef.current = [];
+        const battlePayload: ActiveBattle = {
           monster,
           targetX: nx,
           targetY: ny,
@@ -658,7 +728,26 @@ export default function App() {
           monsterDmgPerHit: preview.monsterDmgPerHit,
           totalDamage: preview.damage,
           rounds: preview.rounds,
-        });
+        };
+
+        // 设置开启「跳过战斗演出」时：瞬间完成原版 Lv/200 暴击结算，流畅刷塔！
+        if (settingsRef.current.skipBattle) {
+          let mHp = monster.hp;
+          let actualDamage = 0;
+          let critCount = 0;
+          let guard = 0;
+          while (mHp > 0 && guard++ < 2000) {
+            const isCrit = Math.floor(Math.random() * 200) < prev.hero.level;
+            if (isCrit) critCount += 1;
+            mHp = Math.max(0, mHp - (isCrit ? preview.heroDmgPerHit * 2 : preview.heroDmgPerHit));
+            if (mHp > 0) actualDamage += preview.monsterDmgPerHit;
+          }
+          sound.heroAttack(prev.hero.weaponTier ?? 0, monster.id, critCount > 0);
+          resolveBattleOutcome(battlePayload, { actualDamage, critCount });
+          return true;
+        }
+
+        setActiveBattle(battlePayload);
         return false;
       }
 
@@ -928,15 +1017,17 @@ export default function App() {
           next.floors[20][7][5] = { kind: 'stairs_up' };
         }
 
-        // 切层瞬间清空持续按键栈并加 260ms 保护锁，杜绝按住方向键在相邻两层楼梯间反复横跳
+        // 切层瞬间清空持续按键栈并播放黑屏过渡（在纯黑瞬间静默切换 3D 场景，绝无跳帧穿帮）
         heldKeysRef.current = [];
-        motionEndAtRef.current = performance.now() + 260;
-        gameRef.current = next;
-        setHeroMotion(null);
         sound.stairs();
-        saveAutoSnapshot(next);
-        setToast(`抵达 ${floorDef.name} · ${floorDef.subtitle}`);
-        setGame(next);
+        runFloorTransition(floorDef.name, floorDef.subtitle, () => {
+          gameRef.current = next;
+          setHeroMotion(null);
+          saveAutoSnapshot(next);
+          setToast(`抵达 ${floorDef.name} · ${floorDef.subtitle}`);
+          setGame(next);
+        });
+        return false;
         return false;
       }
 
@@ -965,28 +1056,39 @@ export default function App() {
     [anyModalOpen, pushUndo, spawnDoorAnim, spawnFloat]
   );
 
+  // 将屏幕方向键按当前 Q/E 视角旋转（0°/90°/180°/270°）映射为实际地图网格增量
+  const screenDirToGridDelta = useCallback((dir: Direction): { dx: number; dy: number } => {
+    const yawMod = ((cameraYawRef.current % 4) + 4) % 4;
+    const base =
+      dir === 'up'
+        ? { x: 0, y: -1 }
+        : dir === 'down'
+          ? { x: 0, y: 1 }
+          : dir === 'left'
+            ? { x: -1, y: 0 }
+            : { x: 1, y: 0 };
+    if (yawMod === 1) return { dx: base.y, dy: -base.x };
+    if (yawMod === 2) return { dx: -base.x, dy: -base.y };
+    if (yawMod === 3) return { dx: -base.y, dy: base.x };
+    return { dx: base.x, dy: base.y };
+  }, []);
+
   // 纯键盘无缝主步进循环
   useEffect(() => {
     let rafId = 0;
-    const DIR_DELTA: Record<Direction, { x: number; y: number }> = {
-      up: { x: 0, y: -1 },
-      down: { x: 0, y: 1 },
-      left: { x: -1, y: 0 },
-      right: { x: 1, y: 0 },
-    };
 
     const loop = () => {
       const now = performance.now();
       if (!anyModalOpen && now >= motionEndAtRef.current && heldKeysRef.current.length > 0) {
         const dir = heldKeysRef.current[heldKeysRef.current.length - 1];
-        const { x: dx, y: dy } = DIR_DELTA[dir];
-        tryStep(dx, dy);
+        const { dx, dy } = screenDirToGridDelta(dir);
+        tryStep(dx, dy, dir);
       }
       rafId = requestAnimationFrame(loop);
     };
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [anyModalOpen, tryStep]);
+  }, [anyModalOpen, tryStep, screenDirToGridDelta]);
 
   const handleAdvanceDialogue = useCallback(() => {
     if (!dialogue) return;
@@ -1073,14 +1175,23 @@ export default function App() {
         next.flags.visitedFloors.push(26);
       }
       next.flags.maxFloorReached = Math.max(next.flags.maxFloorReached, 26);
-      setHeroMotion(null);
       sound.stairs();
-      saveAutoSnapshot(next);
-      setToast(
-        next.flags.dragonAwakened
-          ? '已传送至【最终圣域】！直面太古魔龙！'
-          : '已传送至【最终圣域】！直面深渊血影！'
+      runFloorTransition(
+        '最终圣域',
+        next.flags.dragonAwakened ? '太古魔龙决战' : '深渊血影决战',
+        () => {
+          gameRef.current = next;
+          setHeroMotion(null);
+          saveAutoSnapshot(next);
+          setToast(
+            next.flags.dragonAwakened
+              ? '已传送至【最终圣域】！直面太古魔龙！'
+              : '已传送至【最终圣域】！直面深渊血影！'
+          );
+          setGame(next);
+        }
       );
+      return;
     }
 
     setGame(next);
@@ -1208,11 +1319,6 @@ export default function App() {
   const handleJumpFloor = useCallback(
     (targetFloor: number) => {
       const prev = gameRef.current;
-      if (prev.currentFloor === 21 && !prev.flags.boss21Defeated) {
-        sound.blocked();
-        setToast('21F 冥灵魔王的结界封锁了风之罗盘，击败他后才能传送！');
-        return;
-      }
       const floorDef = INITIAL_FLOORS.find((f) => f.floor === targetFloor);
       if (!floorDef) return;
       pushUndo(prev);
@@ -1220,13 +1326,20 @@ export default function App() {
       next.currentFloor = targetFloor;
       next.hero.x = floorDef.upSpawn.x;
       next.hero.y = floorDef.upSpawn.y;
-      setHeroMotion(null);
+      if (!next.flags.visitedFloors.includes(targetFloor)) {
+        next.flags.visitedFloors = [...next.flags.visitedFloors, targetFloor];
+      }
+      setShowFlyer(false);
       sound.stairs();
-      saveAutoSnapshot(next);
-      setToast(`风之罗盘启动，已传送至 ${floorDef.name}！`);
-      setGame(next);
+      runFloorTransition(floorDef.name, floorDef.subtitle, () => {
+        gameRef.current = next;
+        setHeroMotion(null);
+        saveAutoSnapshot(next);
+        setToast(`已传送至 ${floorDef.name}`);
+        setGame(next);
+      });
     },
-    [pushUndo]
+    [pushUndo, runFloorTransition, setToast]
   );
 
   const handleUndo = useCallback(() => {
@@ -1288,45 +1401,42 @@ export default function App() {
       if (dir) {
         if (k === 's' && (e.ctrlKey || e.metaKey)) return;
         e.preventDefault();
-        if (!heldKeysRef.current.includes(dir)) {
-          heldKeysRef.current = [...heldKeysRef.current, dir];
+        // 仅在首次按下（非键盘长按 repeat）时入栈，确保触发过阻挡/事件后必须松开重按才再次触发
+        if (!e.repeat) {
+          if (!heldKeysRef.current.includes(dir)) {
+            heldKeysRef.current = [...heldKeysRef.current, dir];
+          }
+          if (performance.now() >= motionEndAtRef.current) {
+            const { dx, dy } = screenDirToGridDelta(dir);
+            tryStep(dx, dy, dir);
+          }
         }
-        if (!e.repeat && performance.now() >= motionEndAtRef.current) {
-          const d =
-            dir === 'up'
-              ? { dx: 0, dy: -1 }
-              : dir === 'down'
-                ? { dx: 0, dy: 1 }
-                : dir === 'left'
-                  ? { dx: -1, dy: 0 }
-                  : { dx: 1, dy: 0 };
-          tryStep(d.dx, d.dy);
-        }
+      } else if (k === 'q' && !e.repeat) {
+        e.preventDefault();
+        heldKeysRef.current = [];
+        setCameraYawStep((y) => y - 1);
+      } else if (k === 'e' && !e.repeat) {
+        e.preventDefault();
+        heldKeysRef.current = [];
+        setCameraYawStep((y) => y + 1);
       } else if (k === 'l' && game.hero.hasBook) {
         e.preventDefault();
         setShowBestiary(true);
-      } else if (k === 'g' && game.hero.hasFlyer) {
+      } else if (k === 'g' && !e.repeat) {
         e.preventDefault();
-        const fl = gameRef.current.currentFloor;
-        const g = gameRef.current.floors[fl];
-        const bossAlive21 =
-          fl === 21 && g.flat().some((c) => c.kind === 'monster' && c.id === 'm_19');
-        const bossAlive26 =
-          fl === 26 &&
-          g.flat().some((c) => c.kind === 'monster' && (c.id === 'm_31' || c.id === 'm_32'));
-        if (bossAlive21 || bossAlive26) {
-          sound.blocked();
-          setToast('魔王结界封锁了空间，击败本层最终魔王前无法使用风之罗盘！');
-        } else {
-          setShowFlyer(true);
-        }
-      } else if (k === 'q') {
+        heldKeysRef.current = [];
+        setShowFlyer(true);
+      } else if (k === 'f' || k === 'f5') {
         e.preventDefault();
         setSaveSlots(listSaveSlots(5));
         setShowSaveLoad(true);
+      } else if (k === 'o' && !e.repeat) {
+        e.preventDefault();
+        heldKeysRef.current = [];
+        setShowSettings(true);
       } else if (k === 'v' && game.hero.hasBook) {
         e.preventDefault();
-        setShowDamageOverlay((v) => !v);
+        updateSettings({ ...settingsRef.current, showDamage: !settingsRef.current.showDamage });
       } else if (k === 'm') {
         e.preventDefault();
         setMuted((prev) => {
@@ -1381,12 +1491,14 @@ export default function App() {
     showBestiary,
     showFlyer,
     showSaveLoad,
+    showSettings,
     showVictory,
     game.hero.hasBook,
     game.hero.hasFlyer,
     handleAdvanceDialogue,
     tryStep,
     handleUndo,
+    updateSettings,
   ]);
 
   if (inTitle) {
@@ -1394,6 +1506,8 @@ export default function App() {
     const enterWithSnapshot = (snap: GameSnapshot, statusMsg: string) => {
       heldKeysRef.current = [];
       motionEndAtRef.current = 0;
+      cameraYawRef.current = 0;
+      setCameraYawStep(0);
       gameRef.current = snap;
       setGame(snap);
       setUndoStack([]);
@@ -1418,8 +1532,9 @@ export default function App() {
       <>
         <TitleScreen
           autoSave={autoSave}
+          settings={settings}
           muted={muted}
-          disabled={showSaveLoad}
+          disabled={showSaveLoad || showSettings}
           onStartNew={() => {
             const fresh = createInitialSnapshot();
             enterWithSnapshot(fresh, '与上方仙子对话开始冒险');
@@ -1434,6 +1549,7 @@ export default function App() {
             setSaveSlots(listSaveSlots(5));
             setShowSaveLoad(true);
           }}
+          onOpenSettings={() => setShowSettings(true)}
           onToggleMute={() => {
             const next = !muted;
             sound.setMuted(next);
@@ -1455,13 +1571,34 @@ export default function App() {
             onClose={() => setShowSaveLoad(false)}
           />
         )}
+        {showSettings && (
+          <SettingsModal
+            settings={settings}
+            onChange={updateSettings}
+            onClose={() => setShowSettings(false)}
+          />
+        )}
       </>
     );
   }
 
   return (
-    <div className="app-shell">
-      <main className="game-layout">
+    <div className="fullscreen-game-root">
+      <div className="fullscreen-stage">
+        <GameCanvas3D
+          grid={currentGrid}
+          theme={currentFloorDef.theme}
+          hero={game.hero}
+          monsterFlags={game.flags}
+          cameraYawStep={cameraYawStep}
+          graphicsQuality={settings.graphicsQuality}
+          heroMotion={heroMotion}
+          showDamageOverlay={showDamageOverlay}
+          doorAnimations={doorAnimations}
+          floatingEffects={floatingEffects}
+          combatFlashes={combatFlashes}
+        />
+
         <StatusPanel
           floor={game.currentFloor}
           floorName={currentFloorDef.name}
@@ -1475,30 +1612,32 @@ export default function App() {
           logs={actionLogs}
         />
 
-        <section className="stage-column">
-          <div className="stage-wrap">
-            <GameCanvas
-              grid={currentGrid}
-              theme={currentFloorDef.theme}
-              hero={game.hero}
-              monsterFlags={game.flags}
-              heroMotion={heroMotion}
-              showDamageOverlay={showDamageOverlay}
-              doorAnimations={doorAnimations}
-              floatingEffects={floatingEffects}
-              combatFlashes={combatFlashes}
-            />
-            {dialogue && <DialogueBox dialogue={dialogue} />}
-            {activeBattle && (
-              <BattleOverlay
-                battle={activeBattle}
-                fastMode={false}
-                onComplete={handleBattleComplete}
-              />
-            )}
+        {screenPopups.length > 0 && (
+          <div className="screen-popup-stack" aria-live="polite">
+            {screenPopups.map((p) => (
+              <div key={p.id} className={`screen-popup-item kind-${p.kind}`}>
+                <span className="screen-popup-diamond">◆</span>
+                <span className="screen-popup-text">{p.text}</span>
+              </div>
+            ))}
           </div>
-        </section>
-      </main>
+        )}
+
+        {dialogue && <DialogueBox dialogue={dialogue} />}
+        {activeBattle && (
+          <BattleOverlay
+            battle={activeBattle}
+            fastMode={false}
+            onComplete={handleBattleComplete}
+          />
+        )}
+        {floorCurtain && (
+          <div className={`floor-curtain phase-${floorCurtain.phase}`}>
+            <div className="floor-curtain-title">{floorCurtain.title}</div>
+            <div className="floor-curtain-sub">{floorCurtain.subtitle}</div>
+          </div>
+        )}
+      </div>
 
       {showBestiary && (
         <BestiaryModal
@@ -1521,7 +1660,7 @@ export default function App() {
 
       {showFlyer && (
         <FloorJumpModal
-          visitedFloors={game.flags.visitedFloors}
+          visitedFloors={INITIAL_FLOORS.map((f) => f.floor)}
           currentFloor={game.currentFloor}
           onJump={handleJumpFloor}
           onClose={() => setShowFlyer(false)}
@@ -1551,6 +1690,14 @@ export default function App() {
             }
           }}
           onClose={() => setShowSaveLoad(false)}
+        />
+      )}
+
+      {showSettings && (
+        <SettingsModal
+          settings={settings}
+          onChange={updateSettings}
+          onClose={() => setShowSettings(false)}
         />
       )}
 

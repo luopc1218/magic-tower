@@ -260,7 +260,7 @@ export const FloorJumpModal: React.FC<{
   onJump: (floor: number) => void;
   onClose: () => void;
 }> = ({ visitedFloors, currentFloor, onJump, onClose }) => {
-  const sorted = [...visitedFloors].filter((f) => f <= 22).sort((a, b) => a - b);
+  const sorted = [...visitedFloors].sort((a, b) => a - b);
   const [idx, setIdx] = useState(() => Math.max(0, sorted.indexOf(currentFloor)));
 
   useEffect(() => {
@@ -274,10 +274,10 @@ export const FloorJumpModal: React.FC<{
         setIdx((i) => (i + 1) % sorted.length);
       } else if (k === 'arrowup' || k === 'w') {
         e.preventDefault();
-        setIdx((i) => (i - 4 + sorted.length) % sorted.length);
+        setIdx((i) => (i - 5 + sorted.length) % sorted.length);
       } else if (k === 'arrowdown' || k === 's') {
         e.preventDefault();
-        setIdx((i) => (i + 4) % sorted.length);
+        setIdx((i) => (i + 5) % sorted.length);
       } else if (k === 'enter' || k === ' ') {
         e.preventDefault();
         if (sorted[idx] !== undefined) {
@@ -294,22 +294,28 @@ export const FloorJumpModal: React.FC<{
   }, [sorted, idx, onJump, onClose]);
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal-card">
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>风之罗盘</h3>
-          <span className="kbd-hint">方向键选层 · Enter 传送 · Esc 关闭</span>
+          <h3>跳层传送（开发全层解锁）</h3>
+          <span className="kbd-hint">点击或方向键选层 · Esc 关</span>
         </div>
         <div className="floor-grid">
           {sorted.map((fl, i) => (
-            <div
+            <button
               key={fl}
+              type="button"
               className={`floor-jump-btn ${fl === currentFloor ? 'current' : ''} ${
                 i === idx ? 'kbd-selected' : ''
               }`}
+              onMouseEnter={() => setIdx(i)}
+              onClick={() => {
+                onJump(fl);
+                onClose();
+              }}
             >
-              {fl === 0 ? '0F' : `${fl}F`}
-            </div>
+              {fl === 24 ? 'B1' : `${fl}F`}
+            </button>
           ))}
         </div>
       </div>
@@ -317,7 +323,7 @@ export const FloorJumpModal: React.FC<{
   );
 };
 
-/* ================= 存档管理（纯键盘 ↑↓ 选槽位 / Enter 存入 / R 读取） ================= */
+/* ================= 存档管理（支持键盘与鼠标点击） ================= */
 export const SaveLoadModal: React.FC<{
   slots: (SaveSlotMeta | null)[];
   allowSave?: boolean;
@@ -343,7 +349,7 @@ export const SaveLoadModal: React.FC<{
       } else if (k === 'r') {
         e.preventDefault();
         if (slots[idx]) onLoad(idx + 1);
-      } else if (k === 'escape' || k === 'q') {
+      } else if (k === 'escape' || k === 'f') {
         e.preventDefault();
         onClose();
       }
@@ -353,18 +359,26 @@ export const SaveLoadModal: React.FC<{
   }, [slots, idx, allowSave, onSave, onLoad, onClose]);
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal-card">
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>{allowSave ? '存档 / 读档' : '读取存档'}</h3>
           <span className="kbd-hint">
-            {allowSave ? '↑↓ 选位 · Enter 存入 · R 读取 · Esc 关' : '↑↓ 选位 · Enter 读取 · Esc 关'}
+            {allowSave ? '点击或 Enter 存入 · R 读取 · Esc 关' : '点击或 Enter 读取 · Esc 关'}
           </span>
         </div>
 
         <div className="save-list">
           {slots.map((meta, i) => (
-            <div key={i + 1} className={`save-row ${i === idx ? 'kbd-selected' : ''}`}>
+            <div
+              key={i + 1}
+              className={`save-row ${i === idx ? 'kbd-selected' : ''}`}
+              onMouseEnter={() => setIdx(i)}
+              onClick={() => {
+                if (allowSave) onSave(i + 1);
+                else if (meta) onLoad(i + 1);
+              }}
+            >
               <div className="save-info">
                 <div className="save-slot-title">存档 #{i + 1}</div>
                 {meta ? (
