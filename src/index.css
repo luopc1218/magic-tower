@@ -2228,7 +2228,8 @@ body {
 .crest-meta {
   display: flex;
   gap: 8px;
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
   color: #8f8270;
 }
@@ -2275,7 +2276,8 @@ body {
 .flog-line.kind-event { color: #e2cfb1; }
 
 .flog-fl {
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
   color: #9e8e78;
   flex-shrink: 0;
@@ -2368,7 +2370,7 @@ body {
 }
 
 .dock-orb-readout strong {
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
   font-size: 15px;
   font-weight: 800;
   color: #fff5e6;
@@ -2422,7 +2424,8 @@ body {
 }
 
 .dock-lv {
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 700;
   color: #ebd696;
@@ -2446,7 +2449,7 @@ body {
 }
 
 .dock-stat > strong {
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -2520,10 +2523,11 @@ body {
 .slot-kbd {
   position: absolute;
   right: 2px;
-  bottom: 0;
+  bottom: 1px;
   font-style: normal;
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
-  font-size: 10px;
+  font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   font-weight: 800;
   color: #fff3da;
   text-shadow: 0 1px 2px #000, 0 0 4px #000;
@@ -3092,4 +3096,463 @@ body {
 
 .floor-grid {
   grid-template-columns: repeat(5, 1fr);
+}
+
+
+/* ============================================================
+   修复对话框与底部暗黑双球 HUD / 日志 / 快捷键的重叠遮挡
+   ============================================================ */
+.dialogue-overlay {
+  position: absolute;
+  top: auto;
+  left: 50%;
+  bottom: 126px;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(760px, 84vw);
+  z-index: 48;
+  padding: 0;
+  background: transparent;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+
+.dialogue-box {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(22, 17, 15, 0.96), rgba(11, 8, 8, 0.98));
+  border: 1px solid #8a6e46;
+  box-shadow:
+    inset 0 0 0 1px rgba(235, 214, 150, 0.14),
+    0 14px 36px rgba(0, 0, 0, 0.88);
+  padding: 14px 18px;
+}
+
+.dialogue-continue-btn {
+  background: linear-gradient(180deg, #d4a64a, #9e7322);
+  color: #120d08;
+  border: 1px solid #f4d68c;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+
+/* ============================================================
+   AAA 全屏手绘魔塔主菜单（无框左对齐沉浸式构图）
+   ============================================================ */
+.aaa-title-root {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #060507;
+  pointer-events: auto;
+  font-family: 'Songti SC', 'Noto Serif SC', 'STSong', Georgia, serif;
+}
+
+.aaa-title-art {
+  position: absolute;
+  inset: -2%;
+  background-size: cover;
+  background-position: 62% center;
+  animation: aaaKeyArtBreathe 28s ease-in-out infinite alternate;
+  filter: contrast(1.06) saturate(1.05);
+}
+
+@keyframes aaaKeyArtBreathe {
+  0% { transform: scale(1.00) translateX(0); }
+  100% { transform: scale(1.055) translateX(-0.8%); }
+}
+
+.aaa-title-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(6, 5, 8, 0.90) 0%, rgba(7, 6, 9, 0.72) 28%, rgba(7, 6, 9, 0.28) 54%, rgba(6, 5, 8, 0.10) 100%),
+    linear-gradient(180deg, rgba(5, 4, 7, 0.45) 0%, transparent 24%, transparent 74%, rgba(5, 4, 7, 0.72) 100%);
+  pointer-events: none;
+}
+
+.aaa-title-stage {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: clamp(44px, 8.5vw, 136px);
+  max-width: 520px;
+}
+
+.aaa-logo-block {
+  margin-bottom: 42px;
+}
+
+.aaa-logo-kicker {
+  font-family: Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 5px;
+  color: rgba(214, 185, 128, 0.82);
+  margin-bottom: 10px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+}
+
+.aaa-logo-main {
+  font-size: clamp(60px, 7.2vw, 88px);
+  font-weight: 900;
+  letter-spacing: 20px;
+  line-height: 1.05;
+  background: linear-gradient(180deg, #fff8e2 0%, #f0cd76 46%, #aa7228 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.96)) drop-shadow(0 0 28px rgba(185, 32, 28, 0.42));
+}
+
+.aaa-logo-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.aaa-rule-bar {
+  width: 68px;
+  height: 1px;
+  background: linear-gradient(90deg, #c9a252, rgba(201, 162, 82, 0.15));
+}
+
+.aaa-rule-bar.short {
+  width: 44px;
+  background: linear-gradient(90deg, rgba(201, 162, 82, 0.4), transparent);
+}
+
+.aaa-rule-gem {
+  font-size: 9px;
+  color: #e6bd64;
+  text-shadow: 0 0 10px rgba(230, 189, 100, 0.75);
+}
+
+.aaa-rule-ver {
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  color: #cdb382;
+  text-shadow: 0 2px 8px #000;
+}
+
+.aaa-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 310px;
+}
+
+.aaa-menu-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px 13px 14px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  color: rgba(212, 194, 162, 0.76);
+  font-family: 'Songti SC', 'Noto Serif SC', 'PingFang SC', serif;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aaa-menu-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(201, 162, 82, 0.22), transparent 82%);
+  opacity: 0.45;
+  transition: opacity 0.18s ease;
+}
+
+.aaa-menu-btn.active {
+  background: linear-gradient(90deg, rgba(138, 26, 28, 0.48) 0%, rgba(62, 24, 20, 0.22) 64%, transparent 100%);
+  border-left-color: #f0c668;
+  color: #fff6dc;
+  transform: translateX(8px);
+}
+
+.aaa-menu-btn.active::after {
+  background: linear-gradient(90deg, #f0c668 0%, rgba(240, 198, 104, 0.18) 72%, transparent 100%);
+  opacity: 0.95;
+}
+
+.aaa-menu-gem {
+  width: 14px;
+  font-size: 10px;
+  color: #f5cd70;
+  text-shadow: 0 0 12px rgba(245, 205, 112, 0.95);
+}
+
+.aaa-menu-text {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+}
+
+.aaa-menu-meta {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-size: 11px;
+  color: #e5c683;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 6px #000;
+}
+
+.aaa-mute-pill {
+  position: absolute;
+  left: clamp(44px, 8.5vw, 136px);
+  bottom: 28px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: rgba(12, 9, 10, 0.62);
+  border: 1px solid rgba(176, 142, 82, 0.35);
+  color: #cbb58d;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.aaa-mute-pill:hover {
+  border-color: #f0c668;
+  color: #fff6dc;
+}
+
+.aaa-corner-hint {
+  position: absolute;
+  right: 32px;
+  bottom: 32px;
+  z-index: 4;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  color: rgba(204, 184, 148, 0.72);
+  text-shadow: 0 1px 6px #000;
+}
+
+
+/* ============================================================
+   经典开场前情提要（序幕黑底浮现演出）
+   ============================================================ */
+.prologue-root {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #040305;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.42s ease;
+  font-family: 'Songti SC', 'Noto Serif SC', 'STSong', Georgia, serif;
+}
+
+.prologue-root.fading-out {
+  opacity: 0;
+}
+
+.prologue-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.22;
+  filter: blur(2px) saturate(0.7);
+}
+
+.prologue-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 70% at 50% 50%, rgba(8, 6, 8, 0.52) 0%, rgba(3, 2, 4, 0.96) 85%);
+  pointer-events: none;
+}
+
+.prologue-content {
+  position: relative;
+  z-index: 2;
+  width: min(680px, 86vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.prologue-kicker {
+  font-size: 13px;
+  letter-spacing: 8px;
+  color: #d6b267;
+  margin-bottom: 30px;
+  text-shadow: 0 0 14px rgba(214, 178, 103, 0.45);
+}
+
+.prologue-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-bottom: 40px;
+}
+
+.prologue-line {
+  font-size: clamp(16px, 1.8vw, 20px);
+  line-height: 1.95;
+  letter-spacing: 1.2px;
+  color: #efe2c4;
+  text-shadow: 0 2px 10px #000;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.85s ease, transform 0.85s ease;
+}
+
+.prologue-line.shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.prologue-prompt {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  color: rgba(214, 178, 103, 0.78);
+  animation: prologuePulse 2s ease-in-out infinite;
+}
+
+@keyframes prologuePulse {
+  0%, 100% { opacity: 0.48; }
+  50% { opacity: 1; }
+}
+
+.prologue-skip-btn {
+  position: absolute;
+  right: 30px;
+  bottom: 28px;
+  z-index: 3;
+  padding: 6px 14px;
+  background: rgba(12, 9, 10, 0.65);
+  border: 1px solid rgba(176, 142, 82, 0.35);
+  color: #cbb58d;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.prologue-skip-btn:hover {
+  border-color: #f0c668;
+  color: #fff6dc;
+}
+
+/* ================= 双结局通关结算样式 ================= */
+.victory-card.ending-normal {
+  border-color: rgba(168, 128, 114, 0.55);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88), inset 0 0 32px rgba(130, 38, 38, 0.16);
+}
+
+.victory-card.ending-true {
+  border-color: rgba(235, 194, 96, 0.72);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9), 0 0 36px rgba(235, 194, 96, 0.2), inset 0 0 36px rgba(235, 194, 96, 0.12);
+}
+
+.victory-card.ending-secret {
+  border-color: rgba(196, 148, 255, 0.78);
+  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.92), 0 0 42px rgba(168, 85, 247, 0.28), inset 0 0 40px rgba(196, 148, 255, 0.14);
+}
+
+.victory-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 3px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  border: 1px solid;
+}
+
+.victory-badge.normal {
+  color: #e4b8aa;
+  background: rgba(96, 30, 30, 0.42);
+  border-color: rgba(196, 110, 96, 0.5);
+}
+
+.victory-badge.true {
+  color: #ffe9a8;
+  background: rgba(140, 98, 22, 0.42);
+  border-color: rgba(240, 198, 104, 0.68);
+}
+
+.victory-badge.secret {
+  color: #f3e0ff;
+  background: rgba(98, 36, 150, 0.48);
+  border-color: rgba(210, 160, 255, 0.75);
+}
+
+.victory-epilogue {
+  margin: 10px auto 14px;
+  max-width: 420px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #d7ccb8;
+  text-align: left;
+}
+
+.victory-true-hint {
+  margin: 0 auto 14px;
+  padding: 8px 12px;
+  max-width: 420px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #f2cf7e;
+  background: rgba(98, 66, 18, 0.28);
+  border: 1px solid rgba(214, 170, 78, 0.42);
+  text-align: left;
+}
+
+.victory-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.victory-btn {
+  padding: 7px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d8ccb8;
+  background: rgba(28, 22, 20, 0.9);
+  border: 1px solid rgba(150, 128, 96, 0.45);
+  cursor: pointer;
+}
+
+.victory-btn:hover {
+  border-color: #ebd696;
+  color: #fff6e0;
+}
+
+.victory-btn.primary {
+  color: #1c1208;
+  background: linear-gradient(180deg, #f2cf74 0%, #c8963c 100%);
+  border-color: #fbe29b;
+}
+
+.victory-btn.primary:hover {
+  filter: brightness(1.08);
 }

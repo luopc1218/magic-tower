@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Settings, Volume2, Swords, Eye, Sparkles, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Settings, Volume2, Eye, Sparkles, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { AudioProfile, GameSettings, GraphicsQuality } from '../engine/settings';
+import { sound } from '../engine/sound';
 
 interface SettingsModalProps {
   settings: GameSettings;
@@ -9,11 +10,10 @@ interface SettingsModalProps {
 }
 
 const AUDIO_LABELS: Record<AudioProfile, string> = {
-  remastered: '重制版',
   remixed: '改编版',
   original: '原版',
 };
-const AUDIO_ORDER: AudioProfile[] = ['remastered', 'remixed', 'original'];
+const AUDIO_ORDER: AudioProfile[] = ['remixed', 'original'];
 
 const QUALITY_LABELS: Record<GraphicsQuality, string> = {
   high: '高',
@@ -24,7 +24,7 @@ const QUALITY_ORDER: GraphicsQuality[] = ['high', 'medium', 'low'];
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onChange, onClose }) => {
   const [cursor, setCursor] = useState(0);
-  const rowCount = 4;
+  const rowCount = 3;
 
   const adjustRow = (row: number, delta: 1 | -1) => {
     if (row === 0) {
@@ -32,10 +32,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onChange
       const next = AUDIO_ORDER[(idx + delta + AUDIO_ORDER.length) % AUDIO_ORDER.length];
       onChange({ ...settings, audioProfile: next });
     } else if (row === 1) {
-      onChange({ ...settings, skipBattle: !settings.skipBattle });
-    } else if (row === 2) {
       onChange({ ...settings, showDamage: !settings.showDamage });
-    } else if (row === 3) {
+    } else if (row === 2) {
       const idx = QUALITY_ORDER.indexOf(settings.graphicsQuality);
       const next = QUALITY_ORDER[(idx + delta + QUALITY_ORDER.length) % QUALITY_ORDER.length];
       onChange({ ...settings, graphicsQuality: next });
@@ -48,22 +46,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onChange
       if (k === 'escape' || k === 'o') {
         e.preventDefault();
         e.stopPropagation();
+        sound.uiClose();
         onClose();
       } else if (k === 'arrowup' || k === 'w') {
         e.preventDefault();
         e.stopPropagation();
+        sound.uiMove();
         setCursor((c) => (c - 1 + rowCount) % rowCount);
       } else if (k === 'arrowdown' || k === 's') {
         e.preventDefault();
         e.stopPropagation();
+        sound.uiMove();
         setCursor((c) => (c + 1) % rowCount);
       } else if (k === 'arrowleft' || k === 'a') {
         e.preventDefault();
         e.stopPropagation();
+        sound.uiConfirm();
         adjustRow(cursor, -1);
       } else if (k === 'arrowright' || k === 'd' || k === 'enter' || k === ' ') {
         e.preventDefault();
         e.stopPropagation();
+        sound.uiConfirm();
         adjustRow(cursor, 1);
       }
     };
@@ -77,12 +80,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onChange
       title: '音效与音乐',
       value: AUDIO_LABELS[settings.audioProfile],
       accent: settings.audioProfile === 'original' ? 'silver' : 'gold',
-    },
-    {
-      icon: Swords,
-      title: '跳过战斗',
-      value: settings.skipBattle ? '开' : '关',
-      accent: settings.skipBattle ? 'amber' : 'silver',
     },
     {
       icon: Eye,

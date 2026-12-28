@@ -50,16 +50,13 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
   muted,
   logs,
 }) => {
-  const floorLabel = floor === 0 ? '序章' : floor === 24 ? '地下层' : `第 ${floor} 层`;
+  const floorLabel =
+    floor === 0 ? '序章' : floor >= 27 ? `B${floor - 26} 层` : floor === 24 ? '地下秘层' : `第 ${floor} 层`;
   const hh = Math.floor(playSeconds / 3600);
   const mm = Math.floor((playSeconds % 3600) / 60);
   const ss = playSeconds % 60;
   const pad = (n: number) => String(n).padStart(2, '0');
   const timeStr = hh > 0 ? `${pad(hh)}:${pad(mm)}:${pad(ss)}` : `${pad(mm)}:${pad(ss)}`;
-
-  const refMaxHp = Math.max(1000, hero.level * 1000);
-  const hpOrbPct = Math.max(12, Math.min(100, Math.round((hero.hp / refMaxHp) * 100)));
-  const expOrbPct = Math.max(14, Math.min(100, Math.round(((hero.exp % 100) / 100) * 100) || (hero.exp > 0 ? 100 : 14)));
 
   const logListRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -91,7 +88,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
           {logs.map((entry) => (
             <div key={entry.id} className={`flog-line kind-${entry.kind}`}>
               <span className="flog-fl">
-                [{entry.floor === 0 ? '0F' : entry.floor === 24 ? 'B1' : `${entry.floor}F`}]
+                [{entry.floor >= 27 ? `B${entry.floor - 26}F` : `${entry.floor}F`}]
               </span>
               <span className="flog-txt">{entry.text}</span>
             </div>
@@ -104,7 +101,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         {/* 左侧鲜血生命球 */}
         <div className="dock-orb-frame left">
           <div className="dock-orb-glass">
-            <div className="dock-orb-fill hp" style={{ height: `${hpOrbPct}%` }} />
+            <div className="dock-orb-fill hp" style={{ height: '100%' }} />
             <div className="dock-orb-gloss" />
             <div className="dock-orb-readout">
               <span className="dock-orb-lbl">生命</span>
@@ -204,7 +201,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         {/* 右侧深蓝秘法经验球 */}
         <div className="dock-orb-frame right">
           <div className="dock-orb-glass">
-            <div className="dock-orb-fill exp" style={{ height: `${expOrbPct}%` }} />
+            <div className="dock-orb-fill exp" style={{ height: '100%' }} />
             <div className="dock-orb-gloss" />
             <div className="dock-orb-readout">
               <span className="dock-orb-lbl">经验</span>

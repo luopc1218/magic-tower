@@ -204,6 +204,42 @@ export const ITEMS: Record<string, ItemDef> = {
     description: '三大灵杖之一，蕴含圣洁心灵之力。',
     effectText: '获得心之灵杖',
   },
+  // ===== 塔底 3 层地下室（B1F - B3F）终极高倍率道具与神装 =====
+  gem_abyss_red: {
+    id: 'gem_abyss_red',
+    name: '深渊血晶',
+    category: 'gem',
+    description: '凝结在塔底深渊的赤红魔晶，蕴含足以撼动梦魇的磅礴战意。',
+    effectText: '攻击 +500',
+  },
+  gem_abyss_blue: {
+    id: 'gem_abyss_blue',
+    name: '深渊寒晶',
+    category: 'gem',
+    description: '封印地底千年的苍蓝寒晶，赋予近乎不朽的护甲加持。',
+    effectText: '防御 +500',
+  },
+  potion_abyss: {
+    id: 'potion_abyss',
+    name: '圣魂灵液',
+    category: 'potion',
+    description: '历代勇者残魂凝聚的浓缩秘药，瞬间恢复海量生命。',
+    effectText: '生命 +80000',
+  },
+  sword_godslayer: {
+    id: 'sword_godslayer',
+    name: '弑神圣剑',
+    category: 'equipment',
+    description: '封存于王之宝库的破界神兵，一剑可斩破最初之梦魇。',
+    effectText: '攻击 +2500',
+  },
+  shield_eternal: {
+    id: 'shield_eternal',
+    name: '永恒星盾',
+    category: 'equipment',
+    description: '封存于王之宝库的至高圣盾，凝聚整座王国的星辰结界。',
+    effectText: '防御 +2500',
+  },
 };
 
 export const NPCS: Record<string, NpcDef> = {

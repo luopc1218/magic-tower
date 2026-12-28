@@ -79,6 +79,7 @@ export interface HeroState {
   hasFlyer: boolean;       // 风之罗盘（楼层传送器）
   hasCross: boolean;       // 9F 十字架
   hasHammer: boolean;      // 12F 星光神榔
+  hasMysteryRelic?: boolean; // 16F 神秘老人赠予的神秘宝物（交 0F 仙子换取冰之灵杖）
   hasIceWand: boolean;     // 冰之灵杖
   hasFireWand: boolean;    // 炎之灵杖
   hasHeartWand: boolean;   // 心之灵杖
@@ -111,7 +112,8 @@ export type ShopType =
   | 'key_buyer_5f'
   | 'key_seller_12f'
   | 'elder_15f_sword'
-  | 'merchant_15f_shield';
+  | 'merchant_15f_shield'
+  | 'abyss_altar_b4f';
 
 export interface FloatingEffect {
   id: number;
@@ -152,6 +154,11 @@ export interface GameFlags {
   merchant15Bought: boolean;
   elder16Done: boolean;
   dragonAwakened?: boolean;
+  dragonDefeated?: boolean;
+  basementUnlocked?: boolean;
+  b2fThiefDone?: boolean;
+  b3fElderDone?: boolean;
+  b5fPrincessDone?: boolean;
   playSeconds?: number;
   visitedFloors: number[];
   maxFloorReached: number;

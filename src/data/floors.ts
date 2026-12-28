@@ -1,5 +1,6 @@
 import { Direction, FloorDef, TileCell } from '../types/game';
 import { V112_RAW_FLOORS } from './v112RawFloors';
+import { BASEMENT_FLOORS } from './basementFloors';
 
 const BLOCKING_RAW = new Set([1, 15, 19, 20]);
 
@@ -164,29 +165,32 @@ const FLOOR_TITLES: Record<number, { name: string; subtitle: string; theme: Floo
   26: { name: '最终圣域', subtitle: '血影决战', theme: 'sanctum' },
 };
 
-export const INITIAL_FLOORS: FloorDef[] = Array.from({ length: 27 }, (_, floor) => {
-  const raw = V112_RAW_FLOORS[floor];
-  const meta = FLOOR_TITLES[floor];
-  const upSpawn = findMarker(raw, 97, findMarker(raw, 99, { x: 5, y: 9 }));
-  const downSpawn = findMarker(raw, 98, upSpawn);
-  return {
-    floor,
-    name: meta.name,
-    subtitle: meta.subtitle,
-    theme: meta.theme,
-    upSpawn,
-    downSpawn,
-    grid: raw.map((row, y) =>
-      row.map((v, x) => {
-        const cell = mapV112Cell(v);
-        if (cell.kind === 'stairs_up' || cell.kind === 'stairs_down') {
-          cell.dir = inferStairEntryDir(raw, x, y, floor);
-        }
-        return cell;
-      })
-    ),
-  };
-});
+export const INITIAL_FLOORS: FloorDef[] = [
+  ...Array.from({ length: 27 }, (_, floor) => {
+    const raw = V112_RAW_FLOORS[floor];
+    const meta = FLOOR_TITLES[floor];
+    const upSpawn = findMarker(raw, 97, findMarker(raw, 99, { x: 5, y: 9 }));
+    const downSpawn = findMarker(raw, 98, upSpawn);
+    return {
+      floor,
+      name: meta.name,
+      subtitle: meta.subtitle,
+      theme: meta.theme,
+      upSpawn,
+      downSpawn,
+      grid: raw.map((row, y) =>
+        row.map((v, x) => {
+          const cell = mapV112Cell(v);
+          if (cell.kind === 'stairs_up' || cell.kind === 'stairs_down') {
+            cell.dir = inferStairEntryDir(raw, x, y, floor);
+          }
+          return cell;
+        })
+      ),
+    };
+  }),
+  ...BASEMENT_FLOORS,
+];
 
 export function cloneInitialFloors(): Record<number, TileCell[][]> {
   const result: Record<number, TileCell[][]> = {};

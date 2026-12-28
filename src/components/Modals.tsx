@@ -11,6 +11,7 @@ import {
 import { getEffectiveMonster } from '../data/monsters';
 import { calculateCombat } from '../engine/combat';
 import { spriteUrl } from '../engine/spriteLoader';
+import { sound } from '../engine/sound';
 
 /* ================= 怪物图鉴（纯键盘 L / Esc 关闭） ================= */
 export const BestiaryModal: React.FC<{
@@ -38,7 +39,7 @@ export const BestiaryModal: React.FC<{
     <div className="modal-backdrop">
       <div className="modal-card wide">
         <div className="modal-header">
-          <h3>圣光徽 · {floor}F</h3>
+          <h3>圣光徽 · {floor >= 27 ? `B${floor - 26}F` : `${floor}F`}</h3>
           <span className="kbd-hint">L / Esc 关闭</span>
         </div>
 
@@ -192,6 +193,14 @@ export const ShopModal: React.FC<{
         { id: 'buy_star_shield', label: '星光盾（防御 +120）', costText: '500 金币', canAfford: hero.gold >= 500 },
       ],
     },
+    abyss_altar_b4f: {
+      title: 'B4F 炼魂深渊祭坛',
+      options: [
+        { id: 'b4_hp', label: '生命 +25000', costText: '500 金币', canAfford: hero.gold >= 500 },
+        { id: 'b4_atk', label: '攻击 +180', costText: '500 金币', canAfford: hero.gold >= 500 },
+        { id: 'b4_def', label: '防御 +180', costText: '500 金币', canAfford: hero.gold >= 500 },
+      ],
+    },
   };
 
   const cfg = configs[shopType];
@@ -206,9 +215,11 @@ export const ShopModal: React.FC<{
       const k = e.key.toLowerCase();
       if (k === 'arrowup' || k === 'w') {
         e.preventDefault();
+        sound.uiMove();
         setIdx((i) => (i - 1 + cfg.options.length) % cfg.options.length);
       } else if (k === 'arrowdown' || k === 's') {
         e.preventDefault();
+        sound.uiMove();
         setIdx((i) => (i + 1) % cfg.options.length);
       } else if (k === 'enter' || k === ' ') {
         e.preventDefault();
@@ -216,6 +227,7 @@ export const ShopModal: React.FC<{
         if (opt) onBuy(opt.id);
       } else if (k === 'escape') {
         e.preventDefault();
+        sound.uiClose();
         onClose();
       }
     };
@@ -268,15 +280,19 @@ export const FloorJumpModal: React.FC<{
       const k = e.key.toLowerCase();
       if (k === 'arrowleft' || k === 'a') {
         e.preventDefault();
+        sound.uiMove();
         setIdx((i) => (i - 1 + sorted.length) % sorted.length);
       } else if (k === 'arrowright' || k === 'd') {
         e.preventDefault();
+        sound.uiMove();
         setIdx((i) => (i + 1) % sorted.length);
       } else if (k === 'arrowup' || k === 'w') {
         e.preventDefault();
+        sound.uiMove();
         setIdx((i) => (i - 5 + sorted.length) % sorted.length);
       } else if (k === 'arrowdown' || k === 's') {
         e.preventDefault();
+        sound.uiMove();
         setIdx((i) => (i + 5) % sorted.length);
       } else if (k === 'enter' || k === ' ') {
         e.preventDefault();
@@ -286,6 +302,7 @@ export const FloorJumpModal: React.FC<{
         }
       } else if (k === 'escape' || k === 'g') {
         e.preventDefault();
+        sound.uiClose();
         onClose();
       }
     };
@@ -297,7 +314,7 @@ export const FloorJumpModal: React.FC<{
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>跳层传送（开发全层解锁）</h3>
+          <h3>风之罗盘 · 楼层传送</h3>
           <span className="kbd-hint">点击或方向键选层 · Esc 关</span>
         </div>
         <div className="floor-grid">
@@ -314,7 +331,7 @@ export const FloorJumpModal: React.FC<{
                 onClose();
               }}
             >
-              {fl === 24 ? 'B1' : `${fl}F`}
+              {fl >= 27 ? `B${fl - 26}F` : `${fl}F`}
             </button>
           ))}
         </div>
@@ -338,9 +355,11 @@ export const SaveLoadModal: React.FC<{
       const k = e.key.toLowerCase();
       if (k === 'arrowup' || k === 'w') {
         e.preventDefault();
+        sound.uiMove();
         setIdx((i) => (i - 1 + slots.length) % slots.length);
       } else if (k === 'arrowdown' || k === 's') {
         e.preventDefault();
+        sound.uiMove();
         setIdx((i) => (i + 1) % slots.length);
       } else if (k === 'enter' || k === ' ') {
         e.preventDefault();
@@ -351,6 +370,7 @@ export const SaveLoadModal: React.FC<{
         if (slots[idx]) onLoad(idx + 1);
       } else if (k === 'escape' || k === 'f') {
         e.preventDefault();
+        sound.uiClose();
         onClose();
       }
     };
@@ -383,7 +403,7 @@ export const SaveLoadModal: React.FC<{
                 <div className="save-slot-title">存档 #{i + 1}</div>
                 {meta ? (
                   <div className="save-meta">
-                    {meta.floor}F · Lv.{meta.level} · HP {meta.hp} · {meta.atk}/{meta.def}
+                    {meta.floor >= 27 ? `B${meta.floor - 26}F` : `${meta.floor}F`} · Lv.{meta.level} · HP {meta.hp} · {meta.atk}/{meta.def}
                     <span className="save-time">{meta.savedAt}</span>
                   </div>
                 ) : (
@@ -450,18 +470,21 @@ function formatDuration(totalSec = 0): string {
   return hh > 0 ? `${pad(hh)}:${pad(mm)}:${pad(ss)}` : `${pad(mm)}:${pad(ss)}`;
 }
 
-/* ================= 通关结算（纯键盘 Enter 重开 / Esc 继续） ================= */
+/* ================= 通关结算（普通结局·血影 / 真结局·魔龙 / 隐藏里结局·塔底真相） ================= */
 export const VictoryModal: React.FC<{
   hero: HeroState;
   steps: number;
   monstersDefeated: number;
   playSeconds?: number;
-  dragonAwakened?: boolean;
+  endingType: 'normal' | 'true' | 'secret';
   onContinue: () => void;
   onRestart: () => void;
-}> = ({ hero, steps, monstersDefeated, playSeconds, dragonAwakened, onContinue, onRestart }) => {
-  const score = hero.hp + (hero.atk + hero.def) * 20 + hero.gold * 5;
-  const rank = score >= 120000 ? 'SSS' : score >= 70000 ? 'S' : score >= 40000 ? 'A' : 'B';
+}> = ({ hero, steps, monstersDefeated, playSeconds, endingType, onContinue, onRestart }) => {
+  const isSecret = endingType === 'secret';
+  const isTrue = endingType === 'true';
+  const bonus = isSecret ? 50000 : isTrue ? 20000 : 0;
+  const score = hero.hp + (hero.atk + hero.def) * 20 + hero.gold * 5 + bonus;
+  const rank = isSecret || score >= 150000 ? 'SSS' : score >= 80000 ? 'S' : score >= 45000 ? 'A' : 'B';
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -479,11 +502,43 @@ export const VictoryModal: React.FC<{
 
   return (
     <div className="modal-backdrop">
-      <div className="modal-card victory-card">
+      <div
+        className={`modal-card victory-card ${
+          isSecret ? 'ending-secret' : isTrue ? 'ending-true' : 'ending-normal'
+        }`}
+      >
+        <div className={`victory-badge ${endingType}`}>
+          {isSecret
+            ? 'SECRET ENDING · 真公主归来'
+            : isTrue
+              ? 'TRUE ENDING · 屠龙传说'
+              : 'NORMAL ENDING · 斩灭血影'}
+        </div>
         <div className="victory-icon">
           <Trophy size={42} />
         </div>
-        <h2>{dragonAwakened ? '究极真结局 · 屠龙通关！' : '真结局 · 斩灭血影！'}</h2>
+        <h2>
+          {isSecret
+            ? '隐藏真结局 · 跨越尸骸的黎明'
+            : isTrue
+              ? '真结局 · 屠龙凯旋'
+              : '普通结局 · 黎明初现'}
+        </h2>
+        <p className="victory-epilogue">
+          {isSecret
+            ? '你穿过历代陨落勇者的尸窖，开启王之宝库，在地下最深处斩碎了「最初的勇者之梦魇」，亲手救出了真正的王国公主。'
+            : isTrue
+              ? '你以三灵杖破除太古封印、亲手斩落深渊魔龙，回到第 18 层接出公主离开魔塔。然而在你转身牵起她手的那一刻，魔塔最底层似乎仍隐藏着未被发现的真相……'
+              : '你斩灭了最终圣域中的深渊血影，护送公主平安逃离魔塔、重返王都。王国恢复了往日的宁静，但高塔深处仍隐约回荡着未竟的宿命……'}
+        </p>
+
+        {!isSecret && (
+          <div className="victory-true-hint">
+            {isTrue
+              ? '隐藏里结局线索：击败 26F 魔龙后，先不急着去 18F 找公主，试着回到 0F 最初的出生格看看……'
+              : '真结局线索：集齐【冰 / 炎 / 心】三支灵杖后前往 24F 破开机关铁门，可唤醒隐藏终极 Boss【魔龙】并解锁更深层的结局。'}
+          </div>
+        )}
 
         <div className="victory-stats">
           <div>
@@ -516,7 +571,14 @@ export const VictoryModal: React.FC<{
           </div>
         </div>
 
-        <div className="kbd-hint">Enter 重新挑战 · Esc 继续探索</div>
+        <div className="victory-actions">
+          <button type="button" className="victory-btn primary" onClick={onRestart}>
+            重新挑战 (Enter)
+          </button>
+          <button type="button" className="victory-btn" onClick={onContinue}>
+            继续探索 (Esc)
+          </button>
+        </div>
       </div>
     </div>
   );

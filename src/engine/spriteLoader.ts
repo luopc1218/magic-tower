@@ -36,6 +36,14 @@ const ANIMATED_MONSTERS = [
   'm_nether_lord',
   'm_blood_shadow',
   'm_magic_dragon',
+  // 隐藏 7 层地下室专属：历代陨落勇者尸骸与傀儡
+  'm_fallen_corpse',
+  'm_broken_puppet',
+  'm_iron_puppet',
+  'm_star_fallen',
+  'm_oath_corpse',
+  'm_crown_puppet',
+  'm_puppet_king',
 ] as const;
 
 const ANIMATED_NPCS = [
@@ -113,10 +121,19 @@ const SPRITE_KEYS: string[] = [
   ...ANIMATED_MONSTERS,
 ];
 
-export const SPRITE_VERSION = 'v112_hd2d_18';
+export const SPRITE_VERSION = 'v112_hd2d_20';
+
+const SPRITE_ALIASES: Record<string, string> = {
+  i_gem_abyss_red: 'i_gem_red',
+  i_gem_abyss_blue: 'i_gem_blue',
+  i_potion_abyss: 'i_potion_blue',
+  i_sword_godslayer: 'i_sword_star',
+  i_shield_eternal: 'i_shield_radiant',
+};
 
 export function spriteUrl(key: string): string {
-  return `/sprites/${key}.png?v=${SPRITE_VERSION}`;
+  const resolved = SPRITE_ALIASES[key] ?? key;
+  return `/sprites/${resolved}.png?v=${SPRITE_VERSION}`;
 }
 
 class SpriteRegistry {

@@ -179,6 +179,7 @@ export class GothicRemixSynth {
   private scheduler() {
     if (!this.currentZone) return;
     const track = V112_MELODIES[this.currentZone];
+    if (!track) return;
     const horizon = this.ctx.currentTime + 0.16;
 
     // 若已跨过当前循环末尾，则无间隙切入下一轮循环

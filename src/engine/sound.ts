@@ -1,21 +1,6 @@
 import type { AudioProfile } from './settings';
 import type { BgmZoneId } from './v112Melodies';
 
-function getMonsterAttackSfxKey(monsterId: string): string {
-  // 史莱姆族：真实粘液飞溅攻击声
-  if (['m_0', 'm_1', 'm_3', 'm_11'].includes(monsterId)) return 'realistic/atk_slime';
-  // 蝙蝠 / 魔龙：利爪撕咬声
-  if (['m_2', 'm_8', 'm_9', 'm_32'].includes(monsterId)) return 'realistic/atk_claw';
-  // 骷髅 / 影子 / 灵体：亡灵阴森斩击声
-  if (['m_4', 'm_5', 'm_10', 'm_18', 'm_22', 'm_30'].includes(monsterId)) return 'realistic/atk_undead';
-  // 法师 / 魔王：秘法咒术爆发声
-  if (['m_12', 'm_13', 'm_17', 'm_19', 'm_20', 'm_23', 'm_24'].includes(monsterId)) return 'realistic/atk_magic';
-  // 兽人 / 石怪 / 血影：巨兽咆哮重击声
-  if (['m_6', 'm_16', 'm_31'].includes(monsterId)) return 'realistic/atk_beast';
-  // 卫兵 / 骑士 / 武士 / 双剑士：兵器劈砍击甲声
-  return 'realistic/atk_weapon';
-}
-
 function createConcertHallIR(ctx: AudioContext): AudioBuffer {
   const sr = ctx.sampleRate;
   const len = Math.floor(sr * 1.85);
@@ -46,15 +31,19 @@ class V112SoundEngine {
   private ctx: AudioContext | null = null;
   private hallIR: AudioBuffer | null = null;
   private stepVariant = 0;
+  private lastStepAt = 0;
   private buffers = new Map<string, AudioBuffer>();
   private loading = new Map<string, Promise<AudioBuffer | null>>();
   private bgmSource: AudioBufferSourceNode | null = null;
+  private activeBgmSources = new Set<AudioBufferSourceNode>();
   private bgmNodes: AudioNode[] = [];
+  private bgmLoopTimer: number | null = null;
   private bgmToken = 0;
+  private isStartingBgm = false;
   private currentBgmName: BgmZoneId | null = null;
   private currentBgmStyle: AudioProfile | null = null;
   private desiredBgmName: BgmZoneId = 'sound_857';
-  public audioProfile: AudioProfile = 'remastered';
+  public audioProfile: AudioProfile = 'remixed';
   public muted = false;
 
   private ensureCtx(): AudioContext | null {
@@ -75,7 +64,7 @@ class V112SoundEngine {
   }
 
   private preloadAll() {
-    const sfxList = [
+    const baseSfx = [
       'music_00',
       'music_01',
       'music_03',
@@ -88,23 +77,39 @@ class V112SoundEngine {
       'music_11',
       'music_12',
       'music_13',
+      'music_20',
       'music_21',
-      'realistic/punch',
-      'realistic/sword',
-      'realistic/sword_crit',
-      'realistic/shield',
-      'realistic/atk_slime',
-      'realistic/atk_claw',
-      'realistic/atk_beast',
-      'realistic/atk_undead',
-      'realistic/atk_magic',
-      'realistic/atk_weapon',
-      'realistic/step_1',
-      'realistic/step_2',
-      'realistic/step_3',
-      'realistic/step_4',
+      'music_22',
+      'music_23',
+      'music_24',
     ];
-    for (const name of sfxList) {
+    for (const name of baseSfx) {
+      this.loadSample(name);
+    }
+    const jrpgSfx = [
+      'jrpg/step_1',
+      'jrpg/step_2',
+      'jrpg/ui_confirm',
+      'jrpg/ui_move',
+      'jrpg/ui_close',
+      'jrpg/open_door',
+      'jrpg/stairs',
+      'jrpg/sword',
+      'jrpg/sword_crit',
+      'jrpg/shield',
+      'jrpg/punch',
+      'jrpg/enc_slime',
+      'jrpg/enc_beast',
+      'jrpg/enc_steel',
+      'jrpg/enc_boss',
+      'jrpg/battle_victory',
+      'jrpg/boss_victory',
+      'jrpg/level_up',
+      'jrpg/shop_buy',
+      'jrpg/save_load',
+      'jrpg/blocked',
+    ];
+    for (const name of jrpgSfx) {
       this.loadSample(name);
     }
   }
@@ -118,7 +123,7 @@ class V112SoundEngine {
 
     const p = (async () => {
       try {
-        const res = await fetch(`/sfx/${pathKey}.mp3?v=lyria4_full_2`);
+        const res = await fetch(`/sfx/${pathKey}.mp3?v=sfx_jrpg_6`);
         if (!res.ok || !this.ctx) return null;
         const ct = res.headers.get('content-type') || '';
         if (ct.includes('text/html')) return null;
@@ -138,6 +143,8 @@ class V112SoundEngine {
   }
 
   private getBgmForFloor(floor: number): BgmZoneId {
+    if (floor >= 29) return 'sound_b6_b7';
+    if (floor >= 27) return 'sound_b1_b5';
     if (floor === 0 || floor === 25) return 'sound_857';
     if (floor >= 1 && floor <= 7) return 'sound_858';
     if (floor >= 8 && floor <= 14) return 'sound_859';
@@ -147,15 +154,22 @@ class V112SoundEngine {
 
   public stopBgm() {
     this.bgmToken++;
-    if (this.bgmSource) {
+    this.isStartingBgm = false;
+    if (this.bgmLoopTimer !== null) {
+      window.clearTimeout(this.bgmLoopTimer);
+      this.bgmLoopTimer = null;
+    }
+    // 同步彻底停止并销毁所有已登记的 BGM 音源，从根源杜绝任何双轨叠加！
+    for (const src of this.activeBgmSources) {
       try {
-        this.bgmSource.stop();
-        this.bgmSource.disconnect();
+        src.stop();
+        src.disconnect();
       } catch {
         // ignore
       }
-      this.bgmSource = null;
     }
+    this.activeBgmSources.clear();
+    this.bgmSource = null;
     for (const node of this.bgmNodes) {
       try {
         node.disconnect();
@@ -186,7 +200,11 @@ class V112SoundEngine {
     if (this.muted) return;
     const ctx = this.ensureCtx();
     if (!ctx) return;
-    if (this.currentBgmName === track && this.currentBgmStyle === this.audioProfile && this.bgmSource) {
+    if (
+      this.currentBgmName === track &&
+      this.currentBgmStyle === this.audioProfile &&
+      (this.bgmSource || this.isStartingBgm)
+    ) {
       return;
     }
     this.startBgmTrack(track);
@@ -214,45 +232,65 @@ class V112SoundEngine {
     if (!ctx || this.muted) return;
 
     this.stopBgm();
+    this.isStartingBgm = true;
+    this.currentBgmName = track;
+    this.currentBgmStyle = style;
     const token = ++this.bgmToken;
 
-    // remastered -> Lyria 4 原旋律完整重制版；remixed -> Lyria 3.5 全新改编版；original -> 原版 V1.12
+    // remixed -> 全新改编版 BGM；original -> 原版 V1.12 BGM（地下 7 层始终使用专属深渊 BGM）
     let buf: AudioBuffer | null = null;
     let isCustomFile = false;
-    if (style === 'remastered' || style === 'remixed') {
-      buf = await this.loadSample(`${style}/${track}`);
+    if (style === 'remixed' || track === 'sound_b1_b5' || track === 'sound_b6_b7') {
+      buf = await this.loadSample(`remixed/${track}`);
       if (buf) isCustomFile = true;
     }
     if (!buf) {
       buf = await this.loadSample(track);
     }
     if (!buf || this.muted || this.audioProfile !== style || token !== this.bgmToken || this.desiredBgmName !== track) {
+      if (token === this.bgmToken) {
+        this.isStartingBgm = false;
+      }
       return;
     }
 
-    const now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
+    // 再次清理任何可能残留的旧音源，确保任意时刻至多 1 条 BGM 在发声
+    for (const old of this.activeBgmSources) {
+      try {
+        old.stop();
+        old.disconnect();
+      } catch {
+        // ignore
+      }
+    }
+    this.activeBgmSources.clear();
+
     const { loopStart, loopEnd } = this.getGaplessLoopBounds(buf);
-    src.loop = true;
-    src.loopStart = loopStart;
-    src.loopEnd = loopEnd;
+    const playDur = Math.max(2.0, loopEnd - loopStart);
+    // 成熟游戏混音标准：BGM 总线严格压在 0.14（比动作 SFX 低约 14dB），绝不盖住战斗/脚步/开门音效
+    const BGM_LEVEL = 0.14;
+    // 双轨等功率（Equal-Power sin/cos）平滑交叉淡化循环
+    const xfade = Math.min(3.0, playDur * 0.18);
+    const CURVE_STEPS = 64;
+    const fadeInCurve = new Float32Array(CURVE_STEPS);
+    const fadeOutCurve = new Float32Array(CURVE_STEPS);
+    for (let i = 0; i < CURVE_STEPS; i++) {
+      const t = i / (CURVE_STEPS - 1);
+      fadeInCurve[i] = Math.sin(t * Math.PI * 0.5);
+      fadeOutCurve[i] = Math.cos(t * Math.PI * 0.5);
+    }
 
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
-    hp.frequency.setValueAtTime(75, now);
+    hp.frequency.setValueAtTime(75, ctx.currentTime);
 
-    const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(0.001, now);
-    masterGain.gain.linearRampToValueAtTime(0.30, now + 0.35);
+    const busGain = ctx.createGain();
+    busGain.gain.setValueAtTime(BGM_LEVEL, ctx.currentTime);
 
-    const nodes: AudioNode[] = [hp, masterGain];
-    src.connect(hp);
-
+    const nodes: AudioNode[] = [hp, busGain];
     if (style === 'original' || isCustomFile) {
-      hp.connect(masterGain);
+      hp.connect(busGain);
     } else {
-      // 改编版：大教堂交响混响 + 温暖低中频母带增强（100% 保留原版旋律）
       if (!this.hallIR) {
         this.hallIR = createConcertHallIR(ctx);
       }
@@ -273,22 +311,57 @@ class V112SoundEngine {
 
       hp.connect(warmLow);
       warmLow.connect(dryGain);
-      dryGain.connect(masterGain);
-
+      dryGain.connect(busGain);
       warmLow.connect(convolver);
       convolver.connect(wetGain);
-      wetGain.connect(masterGain);
-
+      wetGain.connect(busGain);
       nodes.push(warmLow, dryGain, convolver, wetGain);
     }
-
-    masterGain.connect(ctx.destination);
-    src.start(now, loopStart);
-
-    this.bgmSource = src;
+    busGain.connect(ctx.destination);
     this.bgmNodes = nodes;
+
+    const launchCycle = (isFirst: boolean) => {
+      if (!this.ctx || this.muted || token !== this.bgmToken) return;
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+
+      const deckGain = this.ctx.createGain();
+      const fadeIn = isFirst ? 0.35 : xfade;
+      deckGain.gain.setValueAtTime(0.0001, now);
+      deckGain.gain.setValueCurveAtTime(fadeInCurve, now, fadeIn);
+
+      // 末尾提前 xfade 秒等功率平滑淡出，与下一轮的等功率淡入精确互补（总响度恒定无凹陷）
+      const fadeOutStart = now + Math.max(fadeIn + 0.2, playDur - xfade);
+      deckGain.gain.setValueAtTime(1.0, fadeOutStart);
+      deckGain.gain.setValueCurveAtTime(fadeOutCurve, fadeOutStart, xfade);
+
+      src.connect(deckGain);
+      deckGain.connect(hp);
+
+      this.activeBgmSources.add(src);
+      this.bgmSource = src;
+      src.onended = () => {
+        this.activeBgmSources.delete(src);
+        try {
+          src.disconnect();
+          deckGain.disconnect();
+        } catch {
+          // ignore
+        }
+      };
+
+      src.start(now, loopStart, playDur);
+
+      // 提前 xfade 秒无缝启动下一轮循环
+      const nextDelayMs = Math.max(500, Math.round((playDur - xfade) * 1000));
+      this.bgmLoopTimer = window.setTimeout(() => launchCycle(false), nextDelayMs);
+    };
+
+    this.isStartingBgm = false;
     this.currentBgmName = track;
     this.currentBgmStyle = style;
+    launchCycle(true);
   }
 
   public setMuted(m: boolean) {
@@ -307,7 +380,7 @@ class V112SoundEngine {
     const ctx = this.ensureCtx();
     if (!ctx) return;
 
-    if (!this.bgmSource && !this.muted) {
+    if (!this.bgmSource && !this.isStartingBgm && !this.muted) {
       this.startBgmTrack(this.desiredBgmName);
     }
 
@@ -329,115 +402,139 @@ class V112SoundEngine {
     src.start(now);
   }
 
-  /** 按当前音频方案播放勇者攻击音效（重制版/改编版用写实采样；原版用 V1.12 经典音效） */
-  heroAttack(weaponTier: number, _monsterId: string, isCrit: boolean) {
+  /** 按当前音频方案播放短音效：原版播放原始 SWF 采样，改编版/重制版播放统一精简的日式 RPG 高清音效 */
+  private playPair(jrpgKey: string, originalKey: string, jrpgVol: number, originalVol: number) {
     if (this.audioProfile === 'original') {
-      if (isCrit) this.heavySlash();
-      else this.swordSlash();
-      return;
-    }
-    if (weaponTier <= 0) {
-      this.playOriginal('realistic/punch', isCrit ? 0.82 : 0.65);
-    } else if (isCrit) {
-      this.playOriginal('realistic/sword_crit', 0.72);
+      this.playOriginal(originalKey, originalVol);
+    } else if (this.buffers.has(jrpgKey)) {
+      this.playOriginal(jrpgKey, jrpgVol);
     } else {
-      this.playOriginal('realistic/sword', 0.62);
+      this.loadSample(jrpgKey);
+      this.playOriginal(originalKey, originalVol);
     }
   }
 
-  /** 按当前音频方案播放魔物攻击/格挡音效 */
-  monsterAttack(monsterId: string, _shieldTier: number, blocked: boolean) {
-    if (this.audioProfile === 'original') {
-      if (blocked) this.shieldBlock();
-      else this.heroHurt();
-      return;
-    }
-    if (blocked) {
-      this.playOriginal('realistic/shield', 0.62);
-    } else {
-      this.playOriginal(getMonsterAttackSfxKey(monsterId), 0.65);
-    }
+  /** 勇者攻击音效（与原版一致：普攻/暴击两档，简洁干脆） */
+  heroAttack(_weaponTier: number, _monsterId: string, isCrit: boolean) {
+    if (isCrit) this.heavySlash();
+    else this.swordSlash();
+  }
+
+  /** 魔物攻击/格挡音效（与原版一致：格挡/受击两档） */
+  monsterAttack(_monsterId: string, _shieldTier: number, blocked: boolean) {
+    if (blocked) this.shieldBlock();
+    else this.heroHurt();
   }
 
   step() {
-    if (this.audioProfile !== 'original') {
-      const idx = (this.stepVariant++ % 4) + 1;
-      this.playOriginal(`realistic/step_${idx}`, 0.34);
-    } else {
-      this.playOriginal('music_00', 0.25);
-    }
+    const now = performance.now();
+    // 连续按住方向键高速移动时，按自然步频（210ms 间隔）稳定触发脚步，防止多个脚步声重叠打架造成“一卡一卡”
+    if (now - this.lastStepAt < 210) return;
+    this.lastStepAt = now;
+    const stepKey = (this.stepVariant++ % 2) === 0 ? 'jrpg/step_1' : 'jrpg/step_2';
+    this.playPair(stepKey, 'music_00', 0.40, 0.34);
   }
 
   swordSlash() {
-    this.playOriginal('music_12', 0.55);
+    this.playPair('jrpg/sword', 'music_12', 0.56, 0.58);
   }
 
   heavySlash() {
-    this.playOriginal('music_08', 0.65);
+    this.playPair('jrpg/sword_crit', 'music_08', 0.64, 0.68);
   }
 
   shieldBlock() {
-    this.playOriginal('music_13', 0.52);
+    this.playPair('jrpg/shield', 'music_13', 0.52, 0.54);
   }
 
   heroHurt() {
-    this.playOriginal('music_05', 0.55);
+    this.playPair('jrpg/punch', 'music_05', 0.54, 0.56);
   }
 
   hit() {
     this.swordSlash();
   }
 
+  uiMove() {
+    this.playPair('jrpg/ui_move', 'music_09', 0.24, 0.20);
+  }
+
+  uiConfirm() {
+    this.playPair('jrpg/ui_confirm', 'music_01', 0.32, 0.26);
+  }
+
+  uiClose() {
+    this.playPair('jrpg/ui_close', 'music_07', 0.26, 0.22);
+  }
+
+  /** 遭遇魔物开战登场音效（对齐原版 SWF music_20/22/23/24） */
+  encounter(monsterId: string) {
+    if (['m_0', 'm_1', 'm_3', 'm_11'].includes(monsterId)) {
+      this.playPair('jrpg/enc_slime', 'music_20', 0.46, 0.46);
+    } else if (['m_13', 'm_19', 'm_31', 'm_32'].includes(monsterId)) {
+      this.playPair('jrpg/enc_boss', 'music_24', 0.54, 0.56);
+    } else if (['m_2', 'm_4', 'm_5', 'm_6', 'm_8', 'm_9', 'm_10', 'm_18', 'm_22', 'm_30'].includes(monsterId)) {
+      this.playPair('jrpg/enc_beast', 'music_22', 0.46, 0.48);
+    } else {
+      this.playPair('jrpg/enc_steel', 'music_23', 0.46, 0.46);
+    }
+  }
+
+  battleVictory() {
+    this.playPair('jrpg/battle_victory', 'music_03', 0.50, 0.56);
+  }
+
+  /** 与原版 music_01 完全一致：拾取宝石/钥匙/药水/装备/对话统一使用同一个清脆交互音 */
   pickupGem() {
-    this.playOriginal('music_01', 0.52);
+    this.playPair('jrpg/ui_confirm', 'music_01', 0.44, 0.62);
   }
 
   pickupKey() {
-    this.playOriginal('music_01', 0.52);
+    this.playPair('jrpg/ui_confirm', 'music_01', 0.44, 0.62);
   }
 
   drinkPotion() {
-    this.playOriginal('music_01', 0.52);
+    this.playPair('jrpg/ui_confirm', 'music_01', 0.44, 0.62);
   }
 
   equip() {
-    this.playOriginal('music_01', 0.58);
+    this.playPair('jrpg/ui_confirm', 'music_01', 0.46, 0.66);
   }
 
   openDoor() {
-    this.playOriginal('music_07', 0.56);
+    this.playPair('jrpg/open_door', 'music_07', 0.58, 0.66);
   }
 
   stairs() {
-    this.playOriginal('music_07', 0.56);
+    this.playPair('jrpg/stairs', 'music_07', 0.76, 0.62);
   }
 
   shopBuy() {
-    this.playOriginal('music_11', 0.55);
+    this.playPair('jrpg/shop_buy', 'music_11', 0.52, 0.64);
   }
 
   levelUp() {
-    this.playOriginal('music_04', 0.56);
+    this.playPair('jrpg/level_up', 'music_04', 0.56, 0.68);
   }
 
   secret() {
-    this.playOriginal('music_03', 0.55);
+    this.playPair('jrpg/battle_victory', 'music_03', 0.54, 0.66);
   }
 
   dialogue() {
-    this.playOriginal('music_01', 0.36);
+    this.playPair('jrpg/ui_confirm', 'music_01', 0.30, 0.32);
   }
 
   saveLoad() {
-    this.playOriginal('music_21', 0.52);
+    this.playPair('jrpg/save_load', 'music_21', 0.48, 0.58);
   }
 
   blocked() {
-    this.playOriginal('music_10', 0.42);
+    this.playPair('jrpg/blocked', 'music_10', 0.44, 0.52);
   }
 
   bossVictory() {
-    this.playOriginal('music_03', 0.65);
+    this.playPair('jrpg/boss_victory', 'music_03', 0.60, 0.74);
   }
 }
 

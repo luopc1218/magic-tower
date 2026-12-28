@@ -28,6 +28,7 @@ import { GameCanvas3D } from './components/GameCanvas3D';
 import { StatusPanel } from './components/StatusPanel';
 import { ActiveBattle, BattleOverlay, BattleResult } from './components/BattleOverlay';
 import { TitleScreen } from './components/TitleScreen';
+import { OpeningPrologue } from './components/OpeningPrologue';
 import { SettingsModal } from './components/SettingsModal';
 import {
   BestiaryModal,
@@ -92,11 +93,26 @@ function deepCloneSnapshot(snap: GameSnapshot): GameSnapshot {
   return JSON.parse(JSON.stringify(snap));
 }
 
+function ensureAllFloors(snap: GameSnapshot): GameSnapshot {
+  const defaults = cloneInitialFloors();
+  let patched = false;
+  const nextFloors = { ...snap.floors };
+  for (const key of Object.keys(defaults)) {
+    const fl = Number(key);
+    if (!nextFloors[fl]) {
+      nextFloors[fl] = defaults[fl];
+      patched = true;
+    }
+  }
+  return patched ? { ...snap, floors: nextFloors } : snap;
+}
+
 export default function App() {
   const [inTitle, setInTitle] = useState(true);
+  const [inPrologue, setInPrologue] = useState(false);
   const [game, setGame] = useState<GameSnapshot>(() => {
     const auto = loadAutoSnapshot();
-    return auto ?? createInitialSnapshot();
+    return auto ? ensureAllFloors(auto) : createInitialSnapshot();
   });
   const gameRef = useRef(game);
   gameRef.current = game;
@@ -147,7 +163,7 @@ export default function App() {
   const [showFlyer, setShowFlyer] = useState(false);
   const [showSaveLoad, setShowSaveLoad] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [showVictory, setShowVictory] = useState(false);
+  const [showVictory, setShowVictory] = useState<'normal' | 'true' | 'secret' | null>(null);
   const [floorCurtain, setFloorCurtain] = useState<{
     phase: 'in' | 'out';
     title: string;
@@ -157,7 +173,7 @@ export default function App() {
   const [settings, setSettings] = useState<GameSettings>(() => loadSettings());
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  const showDamageOverlay = settings.showDamage;
+  const showDamageOverlay = settings.showDamage && game.hero.hasBook;
   const updateSettings = useCallback((next: GameSettings) => {
     setSettings(next);
     saveSettings(next);
@@ -197,12 +213,21 @@ export default function App() {
     sound.setAudioProfile(settings.audioProfile);
   }, [settings.audioProfile]);
 
-  // 仅在进入游戏后按楼层自动切换 BGM
+  // 主菜单、前情提要与第一层（0F）共用同一套 BGM；首次交互时自动解锁浏览器音频播放
   useEffect(() => {
-    if (!inTitle) {
-      sound.playFloorBgm(game.currentFloor);
-    }
-  }, [inTitle, game.currentFloor]);
+    const targetFloor = inTitle || inPrologue ? 0 : game.currentFloor;
+    sound.playFloorBgm(targetFloor);
+    if (!inTitle && !inPrologue) return;
+    const unlock = () => {
+      sound.playFloorBgm(0);
+    };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [inTitle, inPrologue, game.currentFloor]);
 
   // 每次状态变更自动持久化，确保刷新页面点击“继续游戏”100% 精确还原现场
   useEffect(() => {
@@ -259,6 +284,7 @@ export default function App() {
 
   const anyModalOpen = Boolean(
     inTitle ||
+      inPrologue ||
       dialogue ||
       activeShop ||
       activeBattle ||
@@ -295,7 +321,7 @@ export default function App() {
     []
   );
 
-  // 统一战斗结算（支持完整战斗演出 & 跳过战斗瞬间结算，均采用原版 V1.12 真实暴击）
+  // 统一战斗结算（采用原版 V1.12 真实暴击）
   const resolveBattleOutcome = useCallback(
     (battle: ActiveBattle, result: BattleResult) => {
       setActiveBattle(null);
@@ -355,13 +381,26 @@ export default function App() {
         setToast('击败 19F 冥灵魔王！21F 王座的真·冥灵魔王已全面觉醒强化！');
       } else if (next.currentFloor === 21 && monster.id === 'm_19') {
         next.flags.boss21Defeated = true;
-        next.floors[21][0][5] = { kind: 'stairs_up' };
         sound.bossVictory();
-        setDialogue({
-          lines: V112_DIALOGUES.boss_21f_defeated,
-          currentIndex: 0,
-        });
-      } else if (monster.id === 'm_31' || monster.id === 'm_32') {
+        if (next.hero.hasIceWand) {
+          // 对齐原版 mt_LastGame_ID == 1：已开启灵杖线，开启通往 22F 的隐藏阶梯
+          next.floors[21][0][5] = { kind: 'stairs_up' };
+          setDialogue({
+            lines: V112_DIALOGUES.boss_21f_defeated,
+            currentIndex: 0,
+          });
+        } else {
+          // 对齐原版 mt_LastGame_ID == 0：未获得 16F 冰之灵杖，击败冥灵魔王直接进入 21F 普通结局
+          next.flags.finalBossDefeated = true;
+          next.flags.gameCleared = true;
+          saveAutoSnapshot(next);
+          setDialogue({
+            lines: V112_DIALOGUES.boss_21f_normal_end,
+            currentIndex: 0,
+            onCompleteAction: 'show_victory_normal',
+          });
+        }
+      } else if (monster.id === 'm_31') {
         for (let r = 0; r < 11; r++) {
           for (let c = 0; c < 11; c++) {
             if (next.floors[next.currentFloor][r][c].kind === 'boss_part') {
@@ -372,8 +411,45 @@ export default function App() {
         next.flags.finalBossDefeated = true;
         next.flags.gameCleared = true;
         sound.bossVictory();
-        setShowVictory(true);
         saveAutoSnapshot(next);
+        setDialogue({
+          lines: V112_DIALOGUES.ending_normal_shadow,
+          currentIndex: 0,
+          onCompleteAction: 'show_victory_normal',
+        });
+      } else if (monster.id === 'm_32') {
+        // 击败 26F 太古魔龙：不直接跳胜利，主角自言自语准备回 18F 接公主撤退；同时在 0F 出生格 (5,9) 静默出现隐藏下行楼梯
+        for (let r = 0; r < 11; r++) {
+          for (let c = 0; c < 11; c++) {
+            if (next.floors[next.currentFloor][r][c].kind === 'boss_part') {
+              next.floors[next.currentFloor][r][c] = { kind: 'floor' };
+            }
+          }
+        }
+        next.flags.dragonDefeated = true;
+        next.flags.basementUnlocked = true;
+        next.floors[26][10][5] = { kind: 'stairs_down', dir: 'up' };
+        // 在 0F 初始出生格 (x=5, y=9) 出现通往塔底地下室的隐藏楼梯
+        next.floors[0][9][5] = { kind: 'stairs_down', dir: 'up' };
+        sound.bossVictory();
+        saveAutoSnapshot(next);
+        setToast('太古魔龙已陨落！可以返回 18F 找公主撤离魔塔了');
+        setDialogue({
+          lines: V112_DIALOGUES.dragon_26f_defeated,
+          currentIndex: 0,
+        });
+      } else if (monster.id === 'm_39') {
+        // 击败 B3F 3×3「最初的勇者之梦魇」-> 无台词直接清除占位，让开通往最北端真公主的道路
+        for (let r = 0; r < 11; r++) {
+          for (let c = 0; c < 11; c++) {
+            if (next.floors[next.currentFloor][r][c].kind === 'boss_part') {
+              next.floors[next.currentFloor][r][c] = { kind: 'floor' };
+            }
+          }
+        }
+        sound.bossVictory();
+        saveAutoSnapshot(next);
+        setToast('最初的勇者之梦魇已消散');
       } else {
         if (next.currentFloor === 20 && next.floors[20][7][5].kind === 'floor') {
           const hasBoss20 = next.floors[20]
@@ -389,6 +465,7 @@ export default function App() {
               ? ` · 暴击×${critCount}(省血${savedHp})`
               : ` · 暴击×${critCount}`
             : '';
+        sound.battleVictory();
         setToast(
           `击败「${monster.name}」战损 ${actualDamage}${critNote} · 金+${monster.gold} 经+${monster.exp}`
         );
@@ -445,7 +522,14 @@ export default function App() {
       if (cell.kind === 'shop_center') {
         heldKeysRef.current = [];
         setGame({ ...prev, hero: { ...prev.hero, facing } });
-        setActiveShop(prev.currentFloor === 11 ? 'gold_altar_11f' : 'gold_altar_3f');
+        sound.uiConfirm();
+        setActiveShop(
+          prev.currentFloor === 30
+            ? 'abyss_altar_b4f'
+            : prev.currentFloor === 11
+              ? 'gold_altar_11f'
+              : 'gold_altar_3f'
+        );
         return false;
       }
 
@@ -484,10 +568,8 @@ export default function App() {
         });
         sound.step();
         setGame(next);
-        if (cell.id === 'boss_16f_intro') {
-          setDialogue({ lines: V112_DIALOGUES.boss_16f_intro, currentIndex: 0 });
-        } else if (cell.id === 'boss_19f_intro') {
-          setDialogue({ lines: V112_DIALOGUES.boss_19f_intro, currentIndex: 0 });
+        if (cell.id && V112_DIALOGUES[cell.id]) {
+          setDialogue({ lines: V112_DIALOGUES[cell.id], currentIndex: 0 });
         }
         return true;
       }
@@ -589,6 +671,12 @@ export default function App() {
                 currentIndex: 0,
                 onCompleteAction: 'fairy_0f_cross',
               });
+            } else if (prev.hero.hasMysteryRelic && !prev.hero.hasIceWand) {
+              setDialogue({
+                lines: V112_DIALOGUES.fairy_0f_ice_wand,
+                currentIndex: 0,
+                onCompleteAction: 'fairy_0f_ice_wand',
+              });
             } else {
               setDialogue({
                 lines: V112_DIALOGUES.fairy_0f_repeat,
@@ -615,6 +703,21 @@ export default function App() {
         }
 
         if (npcType === 'thief') {
+          if (fl === 28) {
+            if (!prev.flags.b2fThiefDone) {
+              setDialogue({
+                lines: V112_DIALOGUES.b2f_thief_treasury,
+                currentIndex: 0,
+                onCompleteAction: 'b2f_open_treasury',
+              });
+            } else {
+              setDialogue({
+                lines: V112_DIALOGUES.b2f_thief_repeat,
+                currentIndex: 0,
+              });
+            }
+            return false;
+          }
           if (!prev.flags.thief2fOpened) {
             setDialogue({
               lines: V112_DIALOGUES.thief_4f_intro,
@@ -637,6 +740,25 @@ export default function App() {
         }
 
         if (npcType === 'princess') {
+          if (fl === 29) {
+            // B3F 真正公主：无台词直接真正通关！
+            const next = deepCloneSnapshot(prev);
+            next.flags.finalBossDefeated = true;
+            next.flags.gameCleared = true;
+            sound.bossVictory();
+            setGame(next);
+            saveAutoSnapshot(next);
+            setShowVictory('secret');
+            return false;
+          }
+          if (fl === 18 && prev.flags.dragonDefeated) {
+            setDialogue({
+              lines: V112_DIALOGUES.ending_true_dragon,
+              currentIndex: 0,
+              onCompleteAction: 'show_victory_true',
+            });
+            return false;
+          }
           setDialogue({
             lines: V112_DIALOGUES.princess_18f,
             currentIndex: 0,
@@ -646,6 +768,14 @@ export default function App() {
         }
 
         if (npcType === 'elder') {
+          if (fl === 29) {
+            setDialogue({
+              lines: prev.flags.b3fElderDone ? V112_DIALOGUES.b3f_elder_repeat : V112_DIALOGUES.b3f_elder,
+              currentIndex: 0,
+              onCompleteAction: prev.flags.b3fElderDone ? undefined : 'b3f_elder_done',
+            });
+            return false;
+          }
           if (fl === 2) {
             setDialogue({
               lines: V112_DIALOGUES.elder_2f_sword,
@@ -704,7 +834,9 @@ export default function App() {
         if (!preview.canWin) {
           heldKeysRef.current = [];
           sound.blocked();
-          if (preview.damage === Infinity) {
+          if (!prev.hero.hasBook) {
+            setToast(`实力不足，暂时无法击败「${monster.name}」！`);
+          } else if (preview.damage === Infinity) {
             setToast(`无法对「${monster.name}」破防（需要攻击 > ${monster.def}）！`);
           } else {
             setToast(`生命不足以击败「${monster.name}」（预计战损 ${preview.damage}）！`);
@@ -730,23 +862,7 @@ export default function App() {
           rounds: preview.rounds,
         };
 
-        // 设置开启「跳过战斗演出」时：瞬间完成原版 Lv/200 暴击结算，流畅刷塔！
-        if (settingsRef.current.skipBattle) {
-          let mHp = monster.hp;
-          let actualDamage = 0;
-          let critCount = 0;
-          let guard = 0;
-          while (mHp > 0 && guard++ < 2000) {
-            const isCrit = Math.floor(Math.random() * 200) < prev.hero.level;
-            if (isCrit) critCount += 1;
-            mHp = Math.max(0, mHp - (isCrit ? preview.heroDmgPerHit * 2 : preview.heroDmgPerHit));
-            if (mHp > 0) actualDamage += preview.monsterDmgPerHit;
-          }
-          sound.heroAttack(prev.hero.weaponTier ?? 0, monster.id, critCount > 0);
-          resolveBattleOutcome(battlePayload, { actualDamage, critCount });
-          return true;
-        }
-
+        sound.encounter(monster.id);
         setActiveBattle(battlePayload);
         return false;
       }
@@ -969,6 +1085,35 @@ export default function App() {
             sound.levelUp();
             spawnFloat(nx, ny, '获得心之灵杖！', '#f472b6');
             break;
+          case 'gem_abyss_red':
+            next.hero.atk += 500;
+            sound.pickupGem();
+            spawnFloat(nx, ny, '深渊血晶 攻+500', '#f87171');
+            break;
+          case 'gem_abyss_blue':
+            next.hero.def += 500;
+            sound.pickupGem();
+            spawnFloat(nx, ny, '深渊寒晶 防+500', '#60a5fa');
+            break;
+          case 'potion_abyss':
+            next.hero.hp += 80000;
+            sound.drinkPotion();
+            spawnFloat(nx, ny, '圣魂灵液 血+80000', '#38bdf8');
+            break;
+          case 'sword_godslayer':
+            next.hero.atk += 2500;
+            next.hero.weaponTier = 5;
+            next.hero.weaponName = '弑神圣剑 (+2500)';
+            sound.equip();
+            spawnFloat(nx, ny, '弑神圣剑 攻+2500', '#fbbf24');
+            break;
+          case 'shield_eternal':
+            next.hero.def += 2500;
+            next.hero.shieldTier = 5;
+            next.hero.shieldName = '永恒星盾 (+2500)';
+            sound.equip();
+            spawnFloat(nx, ny, '永恒星盾 防+2500', '#e879f9');
+            break;
         }
 
         if (item) setToast(`获得【${item.name}】：${item.effectText}`);
@@ -976,12 +1121,31 @@ export default function App() {
         return true;
       }
 
-      // 上下楼梯
+      // 上下楼梯（含 26F->22F、0F 出生点隐藏地洞->B1F 以及 B1F..B7F 七层深渊地下室）
       if (cell.kind === 'stairs_up' || cell.kind === 'stairs_down') {
         let targetFloor = cell.kind === 'stairs_up' ? prev.currentFloor + 1 : prev.currentFloor - 1;
         let customSpawn: { x: number; y: number } | null = null;
 
-        if (prev.currentFloor === 22 && cell.kind === 'stairs_up') {
+        if (prev.currentFloor === 0 && cell.kind === 'stairs_down') {
+          targetFloor = 27;
+          customSpawn = { x: 5, y: 1 };
+        } else if (prev.currentFloor === 27 && cell.kind === 'stairs_up') {
+          targetFloor = 0;
+          customSpawn = { x: 5, y: 8 };
+        } else if (prev.currentFloor >= 27 && prev.currentFloor <= 29) {
+          if (cell.kind === 'stairs_down') {
+            targetFloor = prev.currentFloor + 1;
+            const nextDef = INITIAL_FLOORS.find((f) => f.floor === targetFloor);
+            customSpawn = nextDef ? nextDef.upSpawn : { x: 5, y: 1 };
+          } else {
+            targetFloor = prev.currentFloor - 1;
+            const prevDef = INITIAL_FLOORS.find((f) => f.floor === targetFloor);
+            customSpawn = prevDef ? prevDef.downSpawn : { x: 5, y: 9 };
+          }
+        } else if (prev.currentFloor === 26 && cell.kind === 'stairs_down') {
+          targetFloor = 18;
+          customSpawn = { x: 9, y: 10 };
+        } else if (prev.currentFloor === 22 && cell.kind === 'stairs_up') {
           if (nx === 0 && ny === 5) targetFloor = 23;
           else if (nx === 10 && ny === 5) targetFloor = 25;
           else if (nx === 5 && ny === 10) targetFloor = 24;
@@ -1008,7 +1172,8 @@ export default function App() {
         next.hero.y = spawn.y;
         next.hero.facing = facing;
         next.flags.steps += 1;
-        if (!next.flags.visitedFloors.includes(targetFloor)) {
+        const isFirstVisit = !next.flags.visitedFloors.includes(targetFloor);
+        if (isFirstVisit) {
           next.flags.visitedFloors.push(targetFloor);
         }
         next.flags.maxFloorReached = Math.max(next.flags.maxFloorReached, targetFloor);
@@ -1017,7 +1182,7 @@ export default function App() {
           next.floors[20][7][5] = { kind: 'stairs_up' };
         }
 
-        // 切层瞬间清空持续按键栈并播放黑屏过渡（在纯黑瞬间静默切换 3D 场景，绝无跳帧穿帮）
+        // 切层瞬间清空持续按键栈并播放黑屏过渡
         heldKeysRef.current = [];
         sound.stairs();
         runFloorTransition(floorDef.name, floorDef.subtitle, () => {
@@ -1114,7 +1279,7 @@ export default function App() {
         next.floors[0][8][5] = { kind: 'floor' };
         next.floors[0][8][4] = { kind: 'npc', id: 'fairy' };
       }
-      sound.levelUp();
+      sound.secret();
       saveAutoSnapshot(next);
       setToast('仙子赠予黄、蓝、红钥匙各 1 把，并让开了道路！');
     } else if (action === 'fairy_0f_cross') {
@@ -1156,17 +1321,55 @@ export default function App() {
       next.floors[2][10][9] = { kind: 'floor' };
       sound.equip();
       setToast('2F 商人赠予【钢盾】：防御 +30！');
+    } else if (action === 'fairy_0f_ice_wand') {
+      next.hero.hasMysteryRelic = false;
+      next.hero.hasIceWand = true;
+      sound.levelUp();
+      setToast('仙子唤醒了神秘宝物，获得【冰之灵杖】！22F 隐藏线已激活！');
     } else if (action === 'elder_16f_ice_wand') {
       next.flags.elder16Done = true;
-      next.hero.hasIceWand = true;
+      next.hero.hasMysteryRelic = true;
       next.floors[16][4][4] = { kind: 'floor' };
       sound.levelUp();
-      setToast('获得【冰之灵杖】！');
+      setToast('获得【神秘宝物】！请带回 0F 交给仙子唤醒其真正力量！');
     } else if (action === 'princess_open_19f') {
       next.flags.princessMet = true;
       next.floors[18][10][10] = { kind: 'stairs_up' };
       sound.secret();
       setToast('18F 右下角出现了通往第 19 层的隐藏阶梯！');
+    } else if (action === 'show_victory_normal') {
+      setShowVictory('normal');
+      return;
+    } else if (action === 'show_victory_true') {
+      next.flags.finalBossDefeated = true;
+      next.flags.gameCleared = true;
+      setGame(next);
+      saveAutoSnapshot(next);
+      setShowVictory('true');
+      return;
+    } else if (action === 'show_victory_secret') {
+      next.flags.finalBossDefeated = true;
+      next.flags.gameCleared = true;
+      setGame(next);
+      saveAutoSnapshot(next);
+      setShowVictory('secret');
+      return;
+    } else if (action === 'b2f_open_treasury') {
+      next.flags.b2fThiefDone = true;
+      if (next.floors[28]?.[4]?.[3]) next.floors[28][4][3] = { kind: 'floor' };
+      if (next.floors[28]?.[4]?.[7]) next.floors[28][4][7] = { kind: 'floor' };
+      sound.secret();
+      setToast('小偷凿开了左右两扇封墙，【王之宝库】已彻底开启！');
+    } else if (action === 'b3f_elder_done') {
+      next.flags.b3fElderDone = true;
+      sound.secret();
+    } else if (action === 'b5f_princess_shatter') {
+      next.flags.b5fPrincessDone = true;
+      if (next.floors[31]?.[4]?.[5]?.kind === 'npc') {
+        next.floors[31][4][5] = { kind: 'floor' };
+      }
+      sound.secret();
+      setToast('假面公主幻影碎裂消散，真相已昭然若揭！');
     } else if (action === 'enter_26f') {
       next.currentFloor = 26;
       next.hero.x = 5;
@@ -1292,6 +1495,18 @@ export default function App() {
         next.floors[15][3][4] = { kind: 'floor' };
         setActiveShop(null);
         msg = '购得【圣光剑】：攻击 +120！';
+      } else if (action === 'b4_hp' && next.hero.gold >= 500) {
+        next.hero.gold -= 500;
+        next.hero.hp += 25000;
+        msg = '深渊祭坛赐福：生命 +25000！';
+      } else if (action === 'b4_atk' && next.hero.gold >= 500) {
+        next.hero.gold -= 500;
+        next.hero.atk += 180;
+        msg = '深渊祭坛赐福：攻击 +180！';
+      } else if (action === 'b4_def' && next.hero.gold >= 500) {
+        next.hero.gold -= 500;
+        next.hero.def += 180;
+        msg = '深渊祭坛赐福：防御 +180！';
       } else if (action === 'buy_star_shield' && next.hero.gold >= 500) {
         next.hero.gold -= 500;
         next.hero.def += 120;
@@ -1326,7 +1541,8 @@ export default function App() {
       next.currentFloor = targetFloor;
       next.hero.x = floorDef.upSpawn.x;
       next.hero.y = floorDef.upSpawn.y;
-      if (!next.flags.visitedFloors.includes(targetFloor)) {
+      const isFirstVisit = !next.flags.visitedFloors.includes(targetFloor);
+      if (isFirstVisit) {
         next.flags.visitedFloors = [...next.flags.visitedFloors, targetFloor];
       }
       setShowFlyer(false);
@@ -1358,7 +1574,7 @@ export default function App() {
     const fresh = createInitialSnapshot();
     setGame(fresh);
     setUndoStack([]);
-    setShowVictory(false);
+    setShowVictory(null);
     setDialogue(null);
     setActiveShop(null);
     saveAutoSnapshot(fresh);
@@ -1421,18 +1637,32 @@ export default function App() {
         setCameraYawStep((y) => y + 1);
       } else if (k === 'l' && game.hero.hasBook) {
         e.preventDefault();
+        sound.uiConfirm();
         setShowBestiary(true);
       } else if (k === 'g' && !e.repeat) {
         e.preventDefault();
         heldKeysRef.current = [];
+        if (!game.hero.hasFlyer) {
+          sound.blocked();
+          setToast('尚未获得【风之罗盘】（位于第 7 层）');
+          return;
+        }
+        if (game.currentFloor === 21 && !game.flags.boss21Defeated) {
+          sound.blocked();
+          setToast('冥灵魔王的结界封锁了风之罗盘！');
+          return;
+        }
+        sound.uiConfirm();
         setShowFlyer(true);
       } else if (k === 'f' || k === 'f5') {
         e.preventDefault();
         setSaveSlots(listSaveSlots(5));
+        sound.uiConfirm();
         setShowSaveLoad(true);
       } else if (k === 'o' && !e.repeat) {
         e.preventDefault();
         heldKeysRef.current = [];
+        sound.uiConfirm();
         setShowSettings(true);
       } else if (k === 'v' && game.hero.hasBook) {
         e.preventDefault();
@@ -1451,8 +1681,8 @@ export default function App() {
         e.preventDefault();
         heldKeysRef.current = [];
         saveAutoSnapshot(gameRef.current);
-        sound.stopBgm();
         setInTitle(true);
+        sound.playFloorBgm(0);
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -1501,6 +1731,39 @@ export default function App() {
     updateSettings,
   ]);
 
+  if (inPrologue) {
+    return (
+      <OpeningPrologue
+        onComplete={() => {
+          const fresh = createInitialSnapshot();
+          heldKeysRef.current = [];
+          motionEndAtRef.current = 0;
+          cameraYawRef.current = 0;
+          setCameraYawStep(0);
+          gameRef.current = fresh;
+          setGame(fresh);
+          setUndoStack([]);
+          setHeroMotion(null);
+          setActiveBattle(null);
+          setDialogue(null);
+          setActiveShop(null);
+          setShowBestiary(false);
+          setShowFlyer(false);
+          setShowSaveLoad(false);
+          setShowVictory(null);
+          setFloatingEffects([]);
+          setCombatFlashes([]);
+          setDoorAnimations([]);
+          setActionLogs([{ id: logIdRef.current++, floor: 0, text: '与上方仙子对话开始冒险', kind: 'event' }]);
+          saveAutoSnapshot(fresh);
+          setInPrologue(false);
+          setInTitle(false);
+          sound.playFloorBgm(0);
+        }}
+      />
+    );
+  }
+
   if (inTitle) {
     const autoSave = loadAutoSnapshot();
     const enterWithSnapshot = (snap: GameSnapshot, statusMsg: string) => {
@@ -1518,7 +1781,7 @@ export default function App() {
       setShowBestiary(false);
       setShowFlyer(false);
       setShowSaveLoad(false);
-      setShowVictory(false);
+      setShowVictory(null);
       setFloatingEffects([]);
       setCombatFlashes([]);
       setDoorAnimations([]);
@@ -1536,13 +1799,16 @@ export default function App() {
           muted={muted}
           disabled={showSaveLoad || showSettings}
           onStartNew={() => {
-            const fresh = createInitialSnapshot();
-            enterWithSnapshot(fresh, '与上方仙子对话开始冒险');
+            setInTitle(false);
+            setInPrologue(true);
           }}
           onContinue={() => {
             const latest = loadAutoSnapshot();
             if (latest) {
-              enterWithSnapshot(latest, `继续 ${latest.currentFloor}F`);
+              enterWithSnapshot(
+                latest,
+                `继续 ${latest.currentFloor >= 27 ? `B${latest.currentFloor - 26}F` : `${latest.currentFloor}F`}`
+              );
             }
           }}
           onOpenLoad={() => {
@@ -1660,7 +1926,7 @@ export default function App() {
 
       {showFlyer && (
         <FloorJumpModal
-          visitedFloors={INITIAL_FLOORS.map((f) => f.floor)}
+          visitedFloors={game.flags.visitedFloors.filter((fl) => fl <= 21)}
           currentFloor={game.currentFloor}
           onJump={handleJumpFloor}
           onClose={() => setShowFlyer(false)}
@@ -1682,7 +1948,7 @@ export default function App() {
             if (loaded) {
               setHeroMotion(null);
               setActiveBattle(null);
-              setGame(loaded);
+              setGame(ensureAllFloors(loaded));
               setUndoStack([]);
               setShowSaveLoad(false);
               sound.saveLoad();
@@ -1707,8 +1973,8 @@ export default function App() {
           steps={game.flags.steps}
           monstersDefeated={game.flags.monstersDefeated}
           playSeconds={game.flags.playSeconds ?? 0}
-          dragonAwakened={Boolean(game.flags.dragonAwakened)}
-          onContinue={() => setShowVictory(false)}
+          endingType={showVictory}
+          onContinue={() => setShowVictory(null)}
           onRestart={handleRestart}
         />
       )}

@@ -58,6 +58,11 @@ const ITEM_SPRITE_KEY: Record<string, string> = {
   wand_ice: 'i_wand_ice',
   wand_fire: 'i_wand_fire',
   wand_heart: 'i_wand_heart',
+  gem_abyss_red: 'i_gem_abyss_red',
+  gem_abyss_blue: 'i_gem_abyss_blue',
+  potion_abyss: 'i_potion_abyss',
+  sword_godslayer: 'i_sword_godslayer',
+  shield_eternal: 'i_shield_eternal',
 };
 
 const NPC_SPRITE_KEY: Record<NpcDef['sprite'], string> = {
@@ -775,7 +780,7 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
       door_red: { edge: '#8a2626', emissive: '#380a0a', intensity: 0.16 },
       door_iron: { edge: '#5a6370', emissive: '#141922', intensity: 0.10 },
     };
-    const entityGeo = new THREE.PlaneGeometry(0.96, 0.96);
+    const entityGeo = new THREE.PlaneGeometry(1.08, 1.08);
     const bossGeo = new THREE.PlaneGeometry(2.85, 2.85);
     const itemGeo = new THREE.PlaneGeometry(0.68, 0.68);
     const flameGeo = new THREE.SphereGeometry(0.085, 8, 8);
@@ -801,12 +806,7 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
         metalness: 0.04,
       });
 
-    const floorMats = {
-      normal: getFloorMat('tile_floor'),
-      blood: getFloorMat('tile_floor_blood'),
-      bones: getFloorMat('tile_floor_bones'),
-      chain: getFloorMat('tile_floor_chain'),
-    };
+    const floorMat = getFloorMat('tile_floor');
 
     const wallSideMat = new THREE.MeshStandardMaterial({
       map: getPixelTexture('tile_wall'),
@@ -827,25 +827,8 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
     const lavaMat = lavaMatRef.current ?? createLavaShaderMaterial();
     const starryMat = starryMatRef.current ?? createStarryWaterShaderMaterial();
 
-    // 3D 血腥地牢装饰物共享材质与几何体（湿润血泊、碎石、森白头骨与散落残骨、地牢蜡烛、染血垂链）
-    const pebbleGeo = new THREE.DodecahedronGeometry(0.07, 0);
-    const skullGeo = new THREE.SphereGeometry(0.088, 7, 6);
-    const boneStickGeo = new THREE.CylinderGeometry(0.018, 0.022, 0.24, 5);
-    const bloodPoolGeo = new THREE.CircleGeometry(0.28, 12);
-    const bloodDropGeo = new THREE.CircleGeometry(0.12, 8);
-    const candleGeo = new THREE.CylinderGeometry(0.032, 0.038, 0.16, 6);
+    // 墙面垂链共享几何体与材质（地面保持洁净，不放易误导拾取的装饰物）
     const chainLinkGeo = new THREE.BoxGeometry(0.045, 0.28, 0.045);
-
-    const pebbleMat = new THREE.MeshStandardMaterial({ color: '#4c4642', roughness: 0.95 });
-    const skullMat = new THREE.MeshStandardMaterial({ color: '#d8ccb4', roughness: 0.82 });
-    const bloodPoolMat = new THREE.MeshStandardMaterial({
-      color: '#5a0509',
-      emissive: new THREE.Color('#280205'),
-      emissiveIntensity: 0.28,
-      roughness: 0.14,
-      metalness: 0.22,
-    });
-    const candleMat = new THREE.MeshStandardMaterial({ color: '#e6d8bc', roughness: 0.8 });
     const ironChainMat = new THREE.MeshStandardMaterial({ color: '#423c3a', roughness: 0.7, metalness: 0.55 });
 
     const addBillboard = (
@@ -858,14 +841,17 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
       emissiveHex?: string,
       emissiveIntensity = 0
     ) => {
+      const tex = getPixelTexture(texKey);
       const mat = new THREE.MeshStandardMaterial({
-        map: getPixelTexture(texKey),
+        map: tex,
         transparent: true,
         alphaTest: 0.45,
         roughness: 0.82,
         metalness: 0.06,
         side: THREE.DoubleSide,
-        ...(emissiveHex ? { emissive: new THREE.Color(emissiveHex), emissiveIntensity } : {}),
+        ...(emissiveHex
+          ? { emissive: new THREE.Color(emissiveHex), emissiveMap: tex, emissiveIntensity }
+          : {}),
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(gx, yPos, gz);
@@ -914,11 +900,7 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
           continue;
         }
 
-        // 立体地砖（厚 0.16，顶面 y=0，天然形成高出岩浆/星海的石砌护岸！）
-        const hash = (x * 37 + y * 73 + x * y * 11) % 29;
-        const isBloodFloor = hash === 2 || hash === 6 || hash === 11 || hash === 17 || hash === 24;
-        const isBoneFloor = hash === 4 || hash === 9 || hash === 20;
-        const isChainFloor = hash === 15 || hash === 22;
+        // 立体地砖（厚 0.16，顶面 y=0，天然形成高出岩浆/星海的石砌护岸；保持洁净避免误导可拾取物）
         const fMat =
           cell.kind === 'stairs_up' || cell.kind === 'stairs_down'
             ? new THREE.MeshStandardMaterial({
@@ -930,86 +912,12 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
                   ? { emissive: new THREE.Color('#d4a040'), emissiveIntensity: 0.16 }
                   : {}),
               })
-            : isBloodFloor
-              ? floorMats.blood
-              : isBoneFloor
-                ? floorMats.bones
-                : isChainFloor
-                  ? floorMats.chain
-                  : floorMats.normal;
+            : floorMat;
 
         const floorMesh = new THREE.Mesh(floorGeo, fMat);
         floorMesh.position.set(x, -0.08, y);
         floorMesh.receiveShadow = true;
         group.add(floorMesh);
-
-        // 空地板血腥立体装饰（反光湿润血泊、森白头骨与交叉残骨、角落碎石与微光蜡烛）
-        if (cell.kind === 'floor') {
-          const propHash = (x * 43 + y * 67 + x * y * 7) % 31;
-          if (isBloodFloor) {
-            // 湿润反光 3D 暗红血泊 + 飞溅小血滴
-            const pool = new THREE.Mesh(bloodPoolGeo, bloodPoolMat);
-            pool.rotation.x = -Math.PI / 2;
-            const ox = ((x * 13 + y * 7) % 5 - 2) * 0.08;
-            const oz = ((x * 19 + y * 11) % 5 - 2) * 0.08;
-            pool.position.set(x + ox, 0.006, y + oz);
-            pool.scale.set(1.0 + (hash % 3) * 0.22, 0.78 + (propHash % 3) * 0.18, 1);
-            pool.rotation.z = hash * 0.7;
-            pool.receiveShadow = true;
-            group.add(pool);
-
-            const drop = new THREE.Mesh(bloodDropGeo, bloodPoolMat);
-            drop.rotation.x = -Math.PI / 2;
-            drop.position.set(x - ox * 1.4, 0.006, y - oz * 1.2 + 0.14);
-            group.add(drop);
-          } else if (isBoneFloor) {
-            // 血泊中的 3D 森白头骨 + 交叉腿骨残骸
-            const bonePool = new THREE.Mesh(bloodPoolGeo, bloodPoolMat);
-            bonePool.rotation.x = -Math.PI / 2;
-            bonePool.position.set(x + 0.08, 0.005, y + 0.04);
-            bonePool.scale.set(1.15, 0.9, 1);
-            group.add(bonePool);
-
-            const sk = new THREE.Mesh(skullGeo, skullMat);
-            sk.position.set(x + 0.24, 0.065, y - 0.22);
-            sk.scale.set(1.05, 0.85, 1.12);
-            sk.castShadow = true;
-            group.add(sk);
-
-            const b1 = new THREE.Mesh(boneStickGeo, skullMat);
-            b1.position.set(x - 0.08, 0.02, y + 0.14);
-            b1.rotation.z = Math.PI / 2;
-            b1.rotation.y = 0.6;
-            b1.castShadow = true;
-            group.add(b1);
-
-            const b2 = new THREE.Mesh(boneStickGeo, skullMat);
-            b2.position.set(x - 0.04, 0.025, y + 0.10);
-            b2.rotation.z = Math.PI / 2;
-            b2.rotation.y = -0.5;
-            b2.castShadow = true;
-            group.add(b2);
-          } else if (propHash === 2 || propHash === 14) {
-            const ox = propHash === 2 ? -0.34 : 0.34;
-            const oz = propHash === 2 ? -0.32 : 0.30;
-            const p1 = new THREE.Mesh(pebbleGeo, pebbleMat);
-            p1.position.set(x + ox, 0.04, y + oz);
-            p1.scale.set(1.2, 0.65, 1.0);
-            p1.castShadow = true;
-            group.add(p1);
-          } else if (propHash === 25) {
-            const cdl = new THREE.Mesh(candleGeo, candleMat);
-            cdl.position.set(x - 0.35, 0.08, y - 0.34);
-            cdl.castShadow = true;
-            group.add(cdl);
-            const cFlame = new THREE.Mesh(
-              new THREE.SphereGeometry(0.036, 6, 6),
-              new THREE.MeshBasicMaterial({ color: '#ffdf88' })
-            );
-            cFlame.position.set(x - 0.35, 0.19, y - 0.34);
-            group.add(cFlame);
-          }
-        }
 
         // 2. 统一高度的 3D 砖墙与暗墙（整体微矮至 0.72，高频血渍墙面与锈铁垂链）
         if (cell.kind === 'wall' || cell.kind === 'fake_wall') {
@@ -1161,10 +1069,16 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
           const sk = ITEM_SPRITE_KEY[cell.id];
           if (sk) {
             const glow =
-              cell.id.includes('gem') || cell.id.includes('wand') || cell.id === 'cross' || cell.id === 'holy_water'
-                ? '#ffdca8'
+              cell.id.includes('gem') ||
+              cell.id.includes('wand') ||
+              cell.id === 'cross' ||
+              cell.id === 'holy_water' ||
+              cell.id === 'potion_abyss' ||
+              cell.id === 'sword_godslayer' ||
+              cell.id === 'shield_eternal'
+                ? '#ffffff'
                 : undefined;
-            addBillboard(sk, x, y, itemGeo, 0.38, 'item', glow, glow ? 0.3 : 0);
+            addBillboard(sk, x, y, itemGeo, 0.38, 'item', glow, glow ? 0.24 : 0);
           }
           continue;
         }
@@ -1189,7 +1103,7 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
         if (cell.kind === 'monster' && cell.id) {
           const m = getEffectiveMonster(cell.id, props.monsterFlags);
           if (!m) continue;
-          const isGiant = cell.id === 'm_31' || cell.id === 'm_32';
+          const isGiant = cell.id === 'm_31' || cell.id === 'm_32' || cell.id === 'm_39';
           const isSlime = ['m_0', 'm_1', 'm_3', 'm_11'].includes(cell.id);
           const isFlying = ['m_2', 'm_8', 'm_9'].includes(cell.id);
           addBillboard(

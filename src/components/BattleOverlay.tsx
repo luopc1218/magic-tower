@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FastForward, Swords, Zap } from 'lucide-react';
+import { Swords, Zap } from 'lucide-react';
 import { MonsterDef } from '../types/game';
 import { sound } from '../engine/sound';
 import { spriteUrl } from '../engine/spriteLoader';
@@ -91,9 +91,6 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
       if (e.code === 'Space' || e.key === ' ') {
         e.preventDefault();
         setHoldingSpace(true);
-      } else if (e.key === 'Enter' || e.key === 'Escape') {
-        e.preventDefault();
-        onComplete({ actualDamage: simulation.actualDamage, critCount: simulation.critCount });
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -237,9 +234,6 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
             ) : (
               <span className="battle-space-tip">按住 Space 4×</span>
             )}
-          </span>
-          <span className="battle-skip">
-            <FastForward size={13} /> Enter 跳过
           </span>
         </div>
 

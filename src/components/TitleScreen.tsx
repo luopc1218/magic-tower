@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { spriteUrl } from '../engine/spriteLoader';
-import { Play, RotateCcw, FolderOpen, Settings, Volume2, VolumeX } from 'lucide-react';
+import { sound } from '../engine/sound';
+import { Volume2, VolumeX } from 'lucide-react';
 import { GameSnapshot } from '../types/game';
 import { GameSettings } from '../engine/settings';
 
@@ -16,11 +16,11 @@ interface TitleScreenProps {
   onToggleMute: () => void;
 }
 
-const EMBERS = Array.from({ length: 18 }, (_, i) => ({
+const EMBERS = Array.from({ length: 22 }, (_, i) => ({
   id: i,
-  left: `${6 + ((i * 19) % 88)}%`,
-  delay: `${(i * 0.45) % 6}s`,
-  dur: `${5.5 + (i % 5) * 1.1}s`,
+  left: `${8 + ((i * 17) % 86)}%`,
+  delay: `${(i * 0.42) % 6.5}s`,
+  dur: `${6 + (i % 5) * 1.2}s`,
   size: `${2 + (i % 3)}px`,
   warm: i % 3 !== 0,
 }));
@@ -43,14 +43,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               id: 'continue',
               label: '继续冒险',
               meta: `${autoSave.currentFloor === 0 ? '0F' : autoSave.currentFloor === 24 ? 'B1' : `${autoSave.currentFloor}F`} · Lv.${autoSave.hero.level}`,
-              icon: Play,
               action: onContinue,
             },
           ]
         : []),
-      { id: 'new', label: '开始游戏', meta: '', icon: RotateCcw, action: onStartNew },
-      { id: 'load', label: '读取存档', meta: '', icon: FolderOpen, action: onOpenLoad },
-      { id: 'settings', label: '设置', meta: '', icon: Settings, action: onOpenSettings },
+      { id: 'new', label: '开始游戏', meta: '', action: onStartNew },
+      { id: 'load', label: '读取存档', meta: '', action: onOpenLoad },
+      { id: 'settings', label: '设置', meta: '', action: onOpenSettings },
     ],
     [autoSave, onContinue, onStartNew, onOpenLoad, onOpenSettings]
   );
@@ -69,15 +68,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       const k = e.key.toLowerCase();
       if (k === 'arrowup' || k === 'w') {
         e.preventDefault();
+        sound.uiMove();
         setSelected((s) => (s - 1 + options.length) % options.length);
       } else if (k === 'arrowdown' || k === 's') {
         e.preventDefault();
+        sound.uiMove();
         setSelected((s) => (s + 1) % options.length);
       } else if (k === 'enter' || k === ' ') {
         e.preventDefault();
+        sound.uiConfirm();
         options[selected]?.action();
       } else if (k === 'o') {
         e.preventDefault();
+        sound.uiConfirm();
         onOpenSettings();
       } else if (k === 'm') {
         e.preventDefault();
@@ -88,14 +91,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [disabled, options, selected, onOpenSettings, onToggleMute]);
 
-  const wTier = autoSave ? Math.max(0, Math.min(5, autoSave.hero.weaponTier ?? 0)) : 2;
-  const sTier = autoSave ? Math.max(0, Math.min(5, autoSave.hero.shieldTier ?? 0)) : 2;
-  const heroPreviewKey = `hero_eq/w${wTier}_s${sTier}_down_0`;
-
   return (
-    <div className="gothic-title-root">
-      <div className="gothic-title-bg" />
-      <div className="gothic-title-arch" />
+    <div className="aaa-title-root">
+      {/* 全屏手绘哥特魔塔主视觉插画 + 缓慢呼吸推镜 */}
+      <div
+        className="aaa-title-art"
+        style={{ backgroundImage: "url('/sprites/title_bg.jpg?v=1')" }}
+      />
+      <div className="aaa-title-scrim" />
+
+      {/* 飘散火星粒子 */}
       <div className="gothic-embers" aria-hidden="true">
         {EMBERS.map((em) => (
           <span
@@ -112,61 +117,53 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         ))}
       </div>
 
-      <div className="gothic-title-panel">
-        <div className="gothic-corner tl" />
-        <div className="gothic-corner tr" />
-        <div className="gothic-corner bl" />
-        <div className="gothic-corner br" />
-
-        <div className="gothic-diorama">
-          <div className="gothic-diorama-glow" />
-          <img src={spriteUrl('npc_fairy')} alt="" className="gothic-sprite fairy" />
-          <img src={spriteUrl(heroPreviewKey)} alt="勇者" className="gothic-sprite hero" />
-          <img src={spriteUrl('m_nether_lord')} alt="" className="gothic-sprite boss" />
-          <div className="gothic-plinth" />
-        </div>
-
-        <div className="gothic-logo-wrap">
-          <h1 className="gothic-logo">魔 塔</h1>
-          <div className="gothic-ornament">
-            <span className="orn-line" />
-            <span className="orn-diamond">◆</span>
-            <span className="orn-sub">V1.12 · HD-2D</span>
-            <span className="orn-diamond">◆</span>
-            <span className="orn-line" />
+      {/* 左侧无框沉浸式主菜单排布 */}
+      <div className="aaa-title-stage">
+        <div className="aaa-logo-block">
+          <div className="aaa-logo-kicker">TOWER OF THE SORCERER</div>
+          <h1 className="aaa-logo-main">魔 塔</h1>
+          <div className="aaa-logo-rule">
+            <span className="aaa-rule-bar" />
+            <span className="aaa-rule-gem">◆</span>
+            <span className="aaa-rule-ver">V1.12 · HD-2D</span>
+            <span className="aaa-rule-bar short" />
           </div>
         </div>
 
-        <div className="gothic-menu">
+        <nav className="aaa-menu" aria-label="主菜单">
           {options.map((opt, idx) => {
-            const Icon = opt.icon;
             const active = idx === selected;
             return (
               <button
                 key={opt.id}
                 type="button"
-                className={`gothic-menu-item ${active ? 'active' : ''}`}
-                onMouseEnter={() => setSelected(idx)}
-                onClick={opt.action}
+                className={`aaa-menu-btn ${active ? 'active' : ''}`}
+                onMouseEnter={() => {
+                  if (selected !== idx) sound.uiMove();
+                  setSelected(idx);
+                }}
+                onClick={() => {
+                  sound.uiConfirm();
+                  opt.action();
+                }}
               >
-                <span className="gothic-cursor">{active ? '▶' : ''}</span>
-                <Icon size={16} className="gothic-menu-icon" />
-                <span className="gothic-menu-label">{opt.label}</span>
-                {opt.meta && <span className="gothic-menu-meta">{opt.meta}</span>}
+                <span className="aaa-menu-gem">{active ? '◆' : ''}</span>
+                <span className="aaa-menu-text">{opt.label}</span>
+                {opt.meta && <span className="aaa-menu-meta">{opt.meta}</span>}
               </button>
             );
           })}
-        </div>
-
-        <div className="gothic-footer">
-          <div className="gothic-footer-keys">
-            <button type="button" className="gothic-mute-toggle" onClick={onToggleMute}>
-              {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
-              <span>{muted ? '已静音' : '音效开'}</span>
-            </button>
-          </div>
-        </div>
+        </nav>
       </div>
+
+      {/* 左下角极简音频开关 */}
+      <button type="button" className="aaa-mute-pill" onClick={onToggleMute}>
+        {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+        <span>{muted ? '已静音' : '音效开'}</span>
+      </button>
+
+      {/* 右下角极简操作提示 */}
+      <div className="aaa-corner-hint">↑↓ / 鼠标选择 · Enter / 点击进入</div>
     </div>
   );
 };

@@ -31,6 +31,14 @@ export const V112_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: '仙子', sprite: 'fairy', text: '魔塔越往上走，魔物就越凶险。千万不要盲目硬拼，善用【圣光徽】与各层的商店、贤者来规划路线哦。' },
   ],
 
+  // 0F 交付 16F 神秘宝物 -> 仙子唤醒【冰之灵杖】并激活 22F 隐藏线（对齐原版 mt_changes -> mt_LastGame_ID = 1）
+  fairy_0f_ice_wand: [
+    { speaker: '勇者', sprite: 'hero', text: '仙子，我在第 16 层遇到了一位神秘老人，他把这件【神秘宝物】托付给我，让我带回来交给你。' },
+    { speaker: '仙子', sprite: 'fairy', text: '这、这是……沉睡着上古寒冰之力的圣器！没想到第 16 层的贤者竟然将它交给了你！' },
+    { speaker: '仙子', sprite: 'fairy', text: '请看——我将为你唤醒它真正的形态！这就是三大灵杖之一的【冰之灵杖】！' },
+    { speaker: '仙子', sprite: 'fairy', text: '记住，当你击败第 21 层的冥灵魔王后，隐藏在塔顶之上的真正圣域将会为你敞开！届时请去第 22 层找我！' },
+  ],
+
   // 4F 小偷初遇（被关进魔塔 -> 帮打开 2F 暗门 -> 提示 12F 星光神榔开 18F 通道）
   thief_4f_intro: [
     { speaker: '小偷', sprite: 'thief', text: '喂，这位勇士！你可算来了，我在这里转悠了好久，还以为要被困死在这座鬼塔里了！' },
@@ -66,13 +74,13 @@ export const V112_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: '神秘商人', sprite: 'merchant', text: '这面我珍藏的【钢盾（防御 +30）】就免费送给你当谢礼吧！记住，在魔塔里，有时候防御比攻击更救命！' },
   ],
 
-  // 16F 神秘老人（冰之灵杖剧情）
+  // 16F 神秘老人（对齐原版：先赠神秘宝物 mt_changes=1，带回 0F 交仙子唤醒冰之灵杖）
   elder_16f_wand: [
     { speaker: '神秘老人', sprite: 'elder', text: '站住，年轻人……能一路过关斩将来到第 16 层，你的实力与毅力果然非同凡响。' },
     { speaker: '勇者', sprite: 'hero', text: '老先生，你怎么会独自在这里？前面就是红衣魔王的领地了！' },
-    { speaker: '神秘老人', sprite: 'elder', text: '我一直在等待真正有资格继承这件圣物的人。拿着吧——这是三大灵杖之一的【冰之灵杖】。' },
-    { speaker: '神秘老人', sprite: 'elder', text: '切记，塔顶的魔王并非这座魔塔唯一的恐怖。当你击败 21 层的冥灵魔王后，集齐【冰、炎、心】三支灵杖，才能解开地下深渊的终极封印……' },
-    { speaker: '勇者', sprite: 'hero', text: '三大灵杖与地下深渊……我记住了，谢谢您的托付！' },
+    { speaker: '神秘老人', sprite: 'elder', text: '我一直在等待真正有资格继承这件圣物的人。拿着吧——这是我珍藏多年的【神秘宝物】。' },
+    { speaker: '神秘老人', sprite: 'elder', text: '带着它回到第 0 层交给守护仙子，她会为你唤醒其中沉睡的灵杖之力，并为你开启通往 21 层之后的真正命运……' },
+    { speaker: '勇者', sprite: 'hero', text: '神秘宝物与第 0 层的仙子……我记住了，谢谢您的托付！' },
   ],
 
   // 18F 公主（经典“大魔王不死我就不跟你走”反转 + 开启 19F 楼梯）
@@ -84,7 +92,13 @@ export const V112_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: '公主', sprite: 'princess', text: '我已经启动了这间密室的机关，本层东南角出现了通往【第 19 层】的隐藏阶梯。一定要活着回来接我，勇士！' },
   ],
 
-  // 21F 冥灵魔王战败（开启 22F 隐藏层）
+  // 21F 冥灵魔王战败（未持有 16F 冰之灵杖 -> 对齐原版 mt_LastGame_ID == 0 直接触发 21F 普通结局）
+  boss_21f_normal_end: [
+    { speaker: '冥灵魔王', sprite: 'boss', text: '呃啊……狂妄的人类！本王竟会败在你的剑下……' },
+    { speaker: '勇者', sprite: 'hero', text: '冥灵魔王已经倒下了！魔塔的危机解除了，现在终于可以救出 18 层的公主返回王都了！' },
+  ],
+
+  // 21F 冥灵魔王战败（已持有 16F 冰之灵杖 -> 对齐原版 mt_LastGame_ID == 1 开启 22F 隐藏层）
   boss_21f_defeated: [
     { speaker: '冥灵魔王', sprite: 'boss', text: '呃啊……狂妄的人类！区区凡人之躯，竟然真的突破了本王的冥界魔甲……' },
     { speaker: '勇者', sprite: 'hero', text: '一切都结束了，冥灵魔王！交出这座魔塔的控制权！' },
@@ -132,5 +146,37 @@ export const V112_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: '仙子', sprite: 'fairy', text: '你竟然用三灵杖破开了 24F 的太古封印……深渊最深处的传说【魔龙】已经苏醒了！' },
     { speaker: '勇者', sprite: 'hero', text: '不管前方是血影还是魔龙，我都已经做好觉悟了！送我过去吧！' },
     { speaker: '仙子', sprite: 'fairy', text: '祝你凯旋，真正的屠龙勇者！前往【最终圣域】迎接最后的决战吧！' },
+  ],
+
+  // 普通结局：击败 26F 血影后触发
+  ending_normal_shadow: [
+    { speaker: '血影', sprite: 'boss', text: '不可能……区区人类竟能斩碎吾之血影真身……但只要太古封印仍在，魔塔的噩梦终将卷土重来……' },
+    { speaker: '仙子', sprite: 'fairy', text: '太好了！盘踞在最终圣域的【血影】终于被彻底击溃，笼罩高塔的阴霾散去了一大半！' },
+    { speaker: '公主', sprite: 'princess', text: '勇士……谢谢你兑现了诺言！现在，我们可以一起离开这座高塔、返回王都了。' },
+    { speaker: '仙子', sprite: 'fairy', text: '（……不过，24 层深处那扇刻着三灵杖纹章的古老铁门仍在隐隐共鸣。或许，魔塔真正的太古秘密还未彻底终结……）' },
+  ],
+
+  // 26F 击败太古魔龙后：勇者自言自语准备回 18F 接公主撤退（同时 0F 出生点静默出现隐藏下行楼梯）
+  dragon_26f_defeated: [
+    { speaker: '勇者', sprite: 'hero', text: '呼……终于结束了。连魔塔最深处的太古魔龙，也倒在了我的剑下。' },
+    { speaker: '勇者', sprite: 'hero', text: '所有的威胁都已扫清……现在可以回第 18 层去找公主，带她一起离开这座魔塔了。' },
+  ],
+
+  // 真结局：击败 26F 太古魔龙后，回到 18F 与公主对话直接触发胜利
+  ending_true_dragon: [
+    { speaker: '勇者', sprite: 'hero', text: '公主殿下，我回来了。无论是冥灵魔王还是太古魔龙，都已经彻底倒下了。' },
+    { speaker: '公主', sprite: 'princess', text: '你真的兑现了诺言……平安地回到了我身边！太好了，勇士！' },
+    { speaker: '公主', sprite: 'princess', text: '走吧，让我们一起离开这座噩梦般的高塔——王都的钟声，正等待着英雄凯旋！' },
+  ],
+
+  // ===== 隐藏 3 层地下室（仅保留 B2F 与小偷的对话，其余全程留白由玩家自行脑补） =====
+  b2f_thief_treasury: [
+    { speaker: '小偷', sprite: 'thief', text: '哟，我就知道你会摸到这儿来！别问我怎么下来的，我早就盯上这间传说中的【王之宝库】了！' },
+    { speaker: '小偷', sprite: 'thief', text: '左右两堵石墙后面塞满了王室历代封存的神装和秘宝——看在咱俩交情的份上，我顺手替你把两边的封墙都凿开！' },
+    { speaker: '小偷', sprite: 'thief', text: '拿完宝库里的东西就继续往下走吧，下面的 B3F 阴冷得吓人，我可不陪你下去啦！' },
+  ],
+
+  b2f_thief_repeat: [
+    { speaker: '小偷', sprite: 'thief', text: '左右两边的【王之宝库】封墙我都替你凿开了，里面的神装随便拿，剩下的路就靠你自己啦！' },
   ],
 };
