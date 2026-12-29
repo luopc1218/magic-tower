@@ -56,6 +56,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   );
 
   const [selected, setSelected] = useState(0);
+  const [audioLocked, setAudioLocked] = useState(() => sound.isSuspended());
+
+  useEffect(() => {
+    return sound.onAudioStateChange((suspended) => {
+      setAudioLocked(suspended);
+    });
+  }, []);
 
   useEffect(() => {
     if (selected >= options.length) {
@@ -157,10 +164,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </nav>
       </div>
 
-      {/* 左下角极简音频开关 */}
+      {/* 左下角极简音频开关（浏览器未解锁自动播放时轻提示，点击任意处 0ms 瞬时出声） */}
       <button type="button" className="aaa-mute-pill" onClick={onToggleMute}>
         {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-        <span>{muted ? '已静音' : '音效开'}</span>
+        <span>{muted ? '已静音' : audioLocked ? '点击任意处开启音乐' : '音效开'}</span>
       </button>
 
       {/* 右下角极简操作提示 */}

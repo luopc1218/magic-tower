@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
 import { resolveAssetUrl, spriteRegistry, spriteUrl } from './engine/spriteLoader';
+import { sound } from './engine/sound';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -10,7 +11,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </React.StrictMode>
 );
 
-// 单文件离线版启动加载遮罩：预解码标题封面与核心精灵后平滑淡出
+// 提前预解码首曲 BGM 与核心短音效（开发模式与单文件版均生效，确保首次点击 0ms 出声）
+const audioWarmupPromise = sound.warmup();
+
+// 单文件离线版启动加载遮罩：并行预解码核心贴图与首曲音频后平滑淡出
 const splash = document.getElementById('boot-splash');
 if (splash) {
   const bar = document.getElementById('boot-bar');
@@ -30,14 +34,21 @@ if (splash) {
   ];
 
   let done = 0;
-  setProgress(65, '正在解码核心贴图与场景资源…');
+  let audioReady = false;
+  const totalTasks = keyUrls.length + 1;
+  const updateBar = (text: string) => {
+    const completed = done + (audioReady ? 1 : 0);
+    setProgress(65 + Math.round((completed / totalTasks) * 35), text);
+  };
+
+  setProgress(65, '正在预解码贴图与首曲背景音乐…');
 
   const preloadOne = (url: string) =>
     new Promise<void>((resolve) => {
       const img = new Image();
       const finish = () => {
         done += 1;
-        setProgress(65 + Math.round((done / keyUrls.length) * 35), `正在解码核心贴图 (${done}/${keyUrls.length})…`);
+        updateBar(audioReady ? `正在解码核心贴图 (${done}/${keyUrls.length})…` : '正在预解码背景音乐与贴图…');
         resolve();
       };
       img.onload = finish;
@@ -45,16 +56,21 @@ if (splash) {
       img.src = url;
     });
 
+  const audioStage = audioWarmupPromise.then(() => {
+    audioReady = true;
+    updateBar('背景音乐已就绪…');
+  });
+
   const dismiss = () => {
     setProgress(100, '准备就绪');
     window.setTimeout(() => {
       splash.style.opacity = '0';
       window.setTimeout(() => splash.remove(), 460);
-    }, 180);
+    }, 160);
   };
 
   Promise.race([
-    Promise.all(keyUrls.map(preloadOne)),
-    new Promise<void>((resolve) => window.setTimeout(resolve, 1800)),
+    Promise.all([...keyUrls.map(preloadOne), audioStage]),
+    new Promise<void>((resolve) => window.setTimeout(resolve, 2200)),
   ]).then(dismiss);
 }

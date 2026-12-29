@@ -43,79 +43,164 @@ class V112SoundEngine {
   private currentBgmName: BgmZoneId | null = null;
   private currentBgmStyle: AudioProfile | null = null;
   private desiredBgmName: BgmZoneId = 'sound_857';
+  private preloadedProfiles = new Set<AudioProfile>();
+  private bgmPrefetchStarted = false;
+  private stateListeners = new Set<(suspended: boolean) => void>();
   public audioProfile: AudioProfile = 'remixed';
   public muted = false;
 
-  private ensureCtx(): AudioContext | null {
-    if (this.muted) return null;
+  private getOrCreateCtx(): AudioContext | null {
     if (!this.ctx && typeof window !== 'undefined') {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
-        this.preloadAll();
+        this.ctx.addEventListener('statechange', () => {
+          this.notifyAudioState();
+        });
       }
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
 
-  private preloadAll() {
-    const baseSfx = [
-      'music_00',
-      'music_01',
-      'music_03',
-      'music_04',
-      'music_05',
-      'music_07',
-      'music_08',
-      'music_09',
-      'music_10',
-      'music_11',
-      'music_12',
-      'music_13',
-      'music_20',
-      'music_21',
-      'music_22',
-      'music_23',
-      'music_24',
-    ];
-    for (const name of baseSfx) {
-      this.loadSample(name);
+  private notifyAudioState() {
+    const suspended = this.isSuspended();
+    for (const cb of this.stateListeners) cb(suspended);
+  }
+
+  public isSuspended(): boolean {
+    if (!this.ctx) return true;
+    return this.ctx.state !== 'running';
+  }
+
+  public onAudioStateChange(cb: (suspended: boolean) => void): () => void {
+    this.stateListeners.add(cb);
+    cb(this.isSuspended());
+    return () => {
+      this.stateListeners.delete(cb);
+    };
+  }
+
+  private ensureCtx(): AudioContext | null {
+    if (this.muted) return null;
+    const ctx = this.getOrCreateCtx();
+    if (!ctx) return null;
+    if (ctx.state === 'suspended') {
+      ctx
+        .resume()
+        .then(() => {
+          this.notifyAudioState();
+          if (!this.muted && !this.bgmSource && !this.isStartingBgm) {
+            this.startBgmTrack(this.desiredBgmName);
+          }
+        })
+        .catch(() => {});
     }
-    const jrpgSfx = [
-      'jrpg/step_1',
-      'jrpg/step_2',
-      'jrpg/ui_confirm',
-      'jrpg/ui_move',
-      'jrpg/ui_close',
-      'jrpg/open_door',
-      'jrpg/stairs',
-      'jrpg/sword',
-      'jrpg/sword_crit',
-      'jrpg/shield',
-      'jrpg/punch',
-      'jrpg/enc_slime',
-      'jrpg/enc_beast',
-      'jrpg/enc_steel',
-      'jrpg/enc_boss',
-      'jrpg/battle_victory',
-      'jrpg/boss_victory',
-      'jrpg/level_up',
-      'jrpg/shop_buy',
-      'jrpg/save_load',
-      'jrpg/blocked',
+    if (!this.preloadedProfiles.has(this.audioProfile)) {
+      this.preloadProfileSfx(this.audioProfile);
+    }
+    return ctx;
+  }
+
+  /** 启动阶段预解码首曲 BGM 与当前方案核心短音效（即使浏览器尚未解锁播放也可提前解码，点击瞬间 0ms 出声） */
+  public async warmup(onStage?: (text: string) => void): Promise<void> {
+    const ctx = this.getOrCreateCtx();
+    if (!ctx) return;
+    const profile = this.audioProfile;
+    const firstBgmKey = profile === 'remixed' ? 'remixed/sound_857' : 'sound_857';
+    onStage?.('正在预解码首曲背景音乐…');
+    await this.loadSample(firstBgmKey);
+    onStage?.('正在预解码核心音效…');
+    await this.preloadProfileSfx(profile);
+    this.scheduleBackgroundBgmPrefetch();
+  }
+
+  private scheduleBackgroundBgmPrefetch() {
+    if (this.bgmPrefetchStarted || typeof window === 'undefined') return;
+    this.bgmPrefetchStarted = true;
+    const order: BgmZoneId[] = [
+      'sound_858',
+      'sound_859',
+      'sound_860',
+      'sound_853',
+      'sound_b1_b5',
+      'sound_b6_b7',
     ];
-    for (const name of jrpgSfx) {
-      this.loadSample(name);
+    let idx = 0;
+    const stepNext = () => {
+      if (idx >= order.length) return;
+      const zone = order[idx++];
+      const key =
+        this.audioProfile === 'remixed' || zone === 'sound_b1_b5' || zone === 'sound_b6_b7'
+          ? `remixed/${zone}`
+          : zone;
+      this.loadSample(key).finally(() => {
+        window.setTimeout(stepNext, 700);
+      });
+    };
+    window.setTimeout(stepNext, 900);
+  }
+
+  private async preloadProfileSfx(profile: AudioProfile) {
+    if (this.preloadedProfiles.has(profile)) return;
+    this.preloadedProfiles.add(profile);
+
+    const keys =
+      profile === 'original'
+        ? [
+            'music_00',
+            'music_01',
+            'music_03',
+            'music_04',
+            'music_05',
+            'music_07',
+            'music_08',
+            'music_09',
+            'music_10',
+            'music_11',
+            'music_12',
+            'music_13',
+            'music_20',
+            'music_21',
+            'music_22',
+            'music_23',
+            'music_24',
+          ]
+        : [
+            'jrpg/ui_confirm',
+            'jrpg/ui_move',
+            'jrpg/ui_close',
+            'jrpg/step_1',
+            'jrpg/step_2',
+            'jrpg/open_door',
+            'jrpg/stairs',
+            'jrpg/sword',
+            'jrpg/sword_crit',
+            'jrpg/shield',
+            'jrpg/punch',
+            'jrpg/enc_slime',
+            'jrpg/enc_beast',
+            'jrpg/enc_steel',
+            'jrpg/enc_boss',
+            'jrpg/battle_victory',
+            'jrpg/boss_victory',
+            'jrpg/level_up',
+            'jrpg/shop_buy',
+            'jrpg/save_load',
+            'jrpg/blocked',
+          ];
+
+    // 分批并发（每批 4 个），避免一次性阻塞主线程或抢占首曲 BGM 解码
+    const BATCH = 4;
+    for (let i = 0; i < keys.length; i += BATCH) {
+      await Promise.all(keys.slice(i, i + BATCH).map((k) => this.loadSample(k)));
     }
   }
 
   private loadSample(pathKey: string): Promise<AudioBuffer | null> {
-    if (!this.ctx) return Promise.resolve(null);
+    const ctx = this.getOrCreateCtx();
+    if (!ctx) return Promise.resolve(null);
     const existing = this.buffers.get(pathKey);
     if (existing) return Promise.resolve(existing);
     const inflight = this.loading.get(pathKey);
@@ -130,11 +215,17 @@ class V112SoundEngine {
             : undefined;
         const dataUri = embedded?.[`/sfx/${pathKey}.mp3`];
         if (dataUri) {
-          const b64 = dataUri.slice(dataUri.indexOf(',') + 1);
-          const bin = atob(b64);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          arr = bytes.buffer;
+          try {
+            // 浏览器原生 fetch(dataURI) 在底层 C++ 线程解码，比 JS 同步 atob 循环快数倍且不卡主线程
+            const res = await fetch(dataUri);
+            arr = await res.arrayBuffer();
+          } catch {
+            const b64 = dataUri.slice(dataUri.indexOf(',') + 1);
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            arr = bytes.buffer;
+          }
         } else {
           const res = await fetch(`/sfx/${pathKey}.mp3?v=sfx_jrpg_6`);
           if (!res.ok || !this.ctx) return null;
@@ -401,7 +492,17 @@ class V112SoundEngine {
 
     const buf = this.buffers.get(name);
     if (!buf) {
-      this.loadSample(name);
+      const requestedAt = performance.now();
+      this.loadSample(name).then((loaded) => {
+        if (!loaded || this.muted || !this.ctx || performance.now() - requestedAt > 180) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = loaded;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+        src.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(this.ctx.currentTime);
+      });
       return;
     }
 
