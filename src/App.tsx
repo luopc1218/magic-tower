@@ -61,6 +61,7 @@ function createInitialSnapshot(): GameSnapshot {
       hasFlyer: false,
       hasCross: false,
       hasHammer: false,
+      hasMysteryRelic: false,
       hasIceWand: false,
       hasFireWand: false,
       hasHeartWand: false,
@@ -87,6 +88,10 @@ function createInitialSnapshot(): GameSnapshot {
       elder15Bought: false,
       merchant15Bought: false,
       elder16Done: false,
+      dragonAwakened: false,
+      dragonDefeated: false,
+      basementUnlocked: false,
+      b2fThiefDone: false,
       playSeconds: 0,
       visitedFloors: [0],
       maxFloorReached: 0,
@@ -1344,8 +1349,14 @@ export default function App() {
     } else if (action === 'fairy_0f_ice_wand') {
       next.hero.hasMysteryRelic = false;
       next.hero.hasIceWand = true;
+      // 若玩家已提前击败 21F 冥灵魔王并选择继续探索，唤醒冰之灵杖后立刻补开 21F -> 22F 隐藏阶梯，杜绝断链！
+      if (next.flags.boss21Defeated && next.floors[21]?.[0]?.[5]) {
+        next.floors[21][0][5] = { kind: 'stairs_up' };
+        setToast('仙子唤醒【冰之灵杖】！21F 通往第 22 层的隐藏阶梯已开启！');
+      } else {
+        setToast('仙子唤醒了神秘宝物，获得【冰之灵杖】！22F 隐藏线已激活！');
+      }
       sound.levelUp();
-      setToast('仙子唤醒了神秘宝物，获得【冰之灵杖】！22F 隐藏线已激活！');
     } else if (action === 'elder_16f_ice_wand') {
       next.flags.elder16Done = true;
       next.hero.hasMysteryRelic = true;

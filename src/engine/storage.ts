@@ -36,8 +36,10 @@ function isValidGrid(grid: unknown): grid is TileCell[][] {
   );
 }
 
+const MAX_FLOOR = 29; // 0..26F + B1F..B3F (27..29)
+
 /**
- * 严格校验并修复存档快照，杜绝刷新继续游戏时出现坐标错位、楼层缺失或数值 NaN 错乱
+ * 严格校验并修复存档快照，杜绝刷新继续游戏或跨版本读档时出现坐标错位、楼层缺失、剧情节点丢失或断链
  */
 export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -46,12 +48,12 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
     return null;
   }
 
-  const currentFloor = safeInt(s.currentFloor, 0, 0, 26);
+  const currentFloor = safeInt(s.currentFloor, 0, 0, MAX_FLOOR);
   const rawFloors = s.floors as Record<string | number, unknown>;
   const freshFloors = cloneInitialFloors();
   const floors: Record<number, TileCell[][]> = {};
 
-  for (let f = 0; f <= 26; f++) {
+  for (let f = 0; f <= MAX_FLOOR; f++) {
     const candidate = rawFloors[f] ?? rawFloors[String(f)];
     if (isValidGrid(candidate)) {
       floors[f] = candidate.map((row) =>
@@ -61,7 +63,7 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
           ...(VALID_FACING.includes(cell.dir as Direction) ? { dir: cell.dir as Direction } : {}),
         }))
       );
-    } else {
+    } else if (freshFloors[f]) {
       floors[f] = freshFloors[f];
     }
   }
@@ -72,10 +74,57 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
 
   const fl = (s.flags ?? {}) as Partial<GameSnapshot['flags']>;
   const visitedRaw = Array.isArray(fl.visitedFloors)
-    ? fl.visitedFloors.map((n) => safeInt(n, 0, 0, 26))
+    ? fl.visitedFloors.map((n) => safeInt(n, 0, 0, MAX_FLOOR))
     : [0];
   if (!visitedRaw.includes(currentFloor)) visitedRaw.push(currentFloor);
   const visitedFloors = Array.from(new Set(visitedRaw)).sort((a, b) => a - b);
+
+  const elder16Done = Boolean(fl.elder16Done);
+  const hasIceWand = Boolean(h.hasIceWand);
+  // 兼容旧版存档自愈：如果已完成 16F 老人剧情但尚未唤醒冰之灵杖，自动补回曾被旧版 sanitize 丢失的神秘宝物
+  const hasMysteryRelic = Boolean(h.hasMysteryRelic) || (elder16Done && !hasIceWand);
+
+  const boss21Defeated = Boolean(fl.boss21Defeated);
+  const dragonAwakened = Boolean(fl.dragonAwakened);
+  const dragonDefeated = Boolean(fl.dragonDefeated);
+  const basementUnlocked = Boolean(fl.basementUnlocked) || dragonDefeated;
+  const b2fThiefDone = Boolean(fl.b2fThiefDone);
+
+  // 剧情节点与地图机关一致性自愈，彻底防止多线交汇或跨版本读档断链
+  if (boss21Defeated && hasIceWand && floors[21]?.[0]?.[5]) {
+    floors[21][0][5] = { kind: 'stairs_up' };
+  }
+  if (Boolean(fl.thief2fOpened) && floors[2]) {
+    if (floors[2][6]?.[1]) floors[2][6][1] = { kind: 'floor' };
+    if (floors[2][7]?.[7]) floors[2][7][7] = { kind: 'floor' };
+    if (floors[2][7]?.[9]) floors[2][7][9] = { kind: 'floor' };
+  }
+  if (Boolean(fl.thief18fOpened) && floors[18]) {
+    if (floors[18][8]?.[5]) floors[18][8][5] = { kind: 'floor' };
+    if (floors[18][9]?.[5]) floors[18][9][5] = { kind: 'floor' };
+    if (floors[18][5]?.[5]) floors[18][5][5] = { kind: 'floor' };
+  }
+  if (Boolean(fl.princessMet) && floors[18]?.[10]?.[10]) {
+    floors[18][10][10] = { kind: 'stairs_up' };
+  }
+  if (dragonAwakened && !dragonDefeated && floors[26]) {
+    for (let r = 1; r <= 3; r++) {
+      for (let c = 4; c <= 6; c++) {
+        floors[26][r][c] =
+          r === 3 && c === 5
+            ? { kind: 'monster', id: 'm_32' }
+            : { kind: 'boss_part', id: 'm_32' };
+      }
+    }
+  }
+  if (basementUnlocked) {
+    if (floors[0]?.[9]?.[5]) floors[0][9][5] = { kind: 'stairs_down', dir: 'up' };
+    if (floors[26]?.[10]?.[5]) floors[26][10][5] = { kind: 'stairs_down', dir: 'up' };
+  }
+  if (b2fThiefDone && floors[28]) {
+    if (floors[28][4]?.[3]) floors[28][4][3] = { kind: 'floor' };
+    if (floors[28][4]?.[7]) floors[28][4][7] = { kind: 'floor' };
+  }
 
   return {
     currentFloor,
@@ -96,7 +145,8 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
       hasFlyer: Boolean(h.hasFlyer),
       hasCross: Boolean(h.hasCross),
       hasHammer: Boolean(h.hasHammer),
-      hasIceWand: Boolean(h.hasIceWand),
+      hasMysteryRelic,
+      hasIceWand,
       hasFireWand: Boolean(h.hasFireWand),
       hasHeartWand: Boolean(h.hasHeartWand),
       weaponTier: safeInt(h.weaponTier, 0, 0, 5),
@@ -115,15 +165,20 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
       princessMet: Boolean(fl.princessMet),
       boss16Defeated: Boolean(fl.boss16Defeated),
       boss19Defeated: Boolean(fl.boss19Defeated),
-      boss21Defeated: Boolean(fl.boss21Defeated),
+      boss21Defeated,
       finalBossDefeated: Boolean(fl.finalBossDefeated),
       elder15Bought: Boolean(fl.elder15Bought),
       merchant15Bought: Boolean(fl.merchant15Bought),
-      elder16Done: Boolean(fl.elder16Done),
-      dragonAwakened: Boolean(fl.dragonAwakened),
+      elder16Done,
+      dragonAwakened,
+      dragonDefeated,
+      basementUnlocked,
+      b2fThiefDone,
+      b3fElderDone: Boolean(fl.b3fElderDone),
+      b5fPrincessDone: Boolean(fl.b5fPrincessDone),
       playSeconds: safeInt(fl.playSeconds, 0, 0),
       visitedFloors,
-      maxFloorReached: Math.max(currentFloor, safeInt(fl.maxFloorReached, currentFloor, 0, 26)),
+      maxFloorReached: Math.max(currentFloor, safeInt(fl.maxFloorReached, currentFloor, 0, MAX_FLOOR)),
       steps: safeInt(fl.steps, 0, 0),
       monstersDefeated: safeInt(fl.monstersDefeated, 0, 0),
       gameCleared: Boolean(fl.gameCleared),
