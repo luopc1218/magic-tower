@@ -626,12 +626,6 @@ export const VictoryModal: React.FC<{
               : tr(UI.epilogueNormal, lang)}
         </p>
 
-        {!isSecret && (
-          <div className="victory-true-hint">
-            {isTrue ? tr(UI.hintSecret, lang) : tr(UI.hintTrue, lang)}
-          </div>
-        )}
-
         <div className="victory-stats">
           <div>
             <span>{tr(UI.statRank, lang)}</span>

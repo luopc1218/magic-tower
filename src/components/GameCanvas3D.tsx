@@ -66,10 +66,12 @@ const ITEM_SPRITE_KEY: Record<string, string> = {
   shield_eternal: 'i_shield_eternal',
 };
 
-const NPC_SPRITE_KEY: Record<NpcDef['sprite'], string> = {
+const NPC_SPRITE_KEY: Record<string, string> = {
   fairy: 'npc_fairy',
   elder: 'npc_elder',
   merchant: 'npc_merchant',
+  merchant_buy: 'npc_merchant',
+  merchant_sell: 'npc_merchant',
   thief: 'npc_thief',
   princess: 'npc_princess',
 };

@@ -251,7 +251,7 @@ class V112SoundEngine {
   }
 
   private getBgmForFloor(floor: number): BgmZoneId {
-    if (floor >= 29) return 'sound_b6_b7';
+    if (floor >= 30) return 'sound_b6_b7';
     if (floor >= 27) return 'sound_b1_b5';
     if (floor === 0 || floor === 25) return 'sound_857';
     if (floor >= 1 && floor <= 7) return 'sound_858';

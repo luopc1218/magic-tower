@@ -115,14 +115,12 @@ const EN_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: 'Fairy', sprite: 'fairy', text: 'May victory be yours, true Dragonslayer! Step into the [Final Sanctum] for the final battle!' },
   ],
   ending_normal_shadow: [
-    { speaker: 'Blood Shadow', sprite: 'boss', text: 'Impossible… A mere human shattered my true form… Yet while the ancient seal remains, the nightmare shall return…' },
-    { speaker: 'Fairy', sprite: 'fairy', text: 'You did it! The [Blood Shadow] is vanquished and the gloom over the tower is lifting!' },
+    { speaker: 'Hero', sprite: 'hero', text: 'Princess, I’m back. The Blood Shadow has fallen.' },
     { speaker: 'Princess', sprite: 'princess', text: 'Brave warrior… thank you for keeping your promise! Let us leave this tower and return to the capital.' },
-    { speaker: 'Fairy', sprite: 'fairy', text: '(…Yet the ancient iron gate etched with three wands on 24F still resonates. Perhaps the tower’s deepest secret has not yet ended…)' },
   ],
   shadow_26f_defeated: [
     { speaker: 'Hero', sprite: 'hero', text: 'Phew… The Blood Shadow has finally fallen. The gloom over the tower is lifting…' },
-    { speaker: 'Hero', sprite: 'hero', text: 'I can return to 18F to escort the Princess out now. Yet… a strange echo seems to rise from the very entrance on 0F.' },
+    { speaker: 'Hero', sprite: 'hero', text: 'Every threat is gone. Now I can return to 18F, pick up the Princess, and leave this tower behind.' },
   ],
   dragon_26f_defeated: [
     { speaker: 'Hero', sprite: 'hero', text: 'Phew… It is finally over. Even the legendary Ancient Dragon has fallen before my blade!' },
@@ -136,7 +134,7 @@ const EN_DIALOGUES: Record<string, DialogueLine[]> = {
   b2f_thief_treasury: [
     { speaker: 'Thief', sprite: 'thief', text: 'Yo, I knew you’d sniff your way down here! Don’t ask how I got here—I’ve had my eyes on the legendary [King’s Treasury] for ages!' },
     { speaker: 'Thief', sprite: 'thief', text: 'Behind both stone walls sit royal god-tier relics sealed for generations—for old times’ sake, I’ll smash both walls open for you!' },
-    { speaker: 'Thief', sprite: 'thief', text: 'Grab everything you need and head down. B3F below gives me the chills—you’re on your own from here!' },
+    { speaker: 'Thief', sprite: 'thief', text: 'Grab everything you need and head down. B4F below gives me the chills—you’re on your own from here!' },
   ],
   b2f_thief_repeat: [
     { speaker: 'Thief', sprite: 'thief', text: 'I already smashed open both walls of the [King’s Treasury]. Take whatever relics you need—the rest is up to you!' },
@@ -255,14 +253,12 @@ const JA_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: '妖精', sprite: 'fairy', text: '武運を祈るわ、真の竜殺しよ！【最終聖域】で最後の決戦に挑んで！' },
   ],
   ending_normal_shadow: [
-    { speaker: 'ブラッドシャドウ', sprite: 'boss', text: '馬鹿な……人の身で我の真身を砕くとは……だが太古の封印が残る限り、悪夢は再び蘇る……' },
-    { speaker: '妖精', sprite: 'fairy', text: 'やったわ！【ブラッドシャドウ】を完全に打ち倒し、塔の暗雲が晴れていく！' },
+    { speaker: '勇者', sprite: 'hero', text: '姫様、戻りました。ブラッドシャドウは完全に倒しました。' },
     { speaker: '姫', sprite: 'princess', text: '勇者様……約束を果たしてくださりありがとうございます！ さあ、一緒に王都へ帰りましょう。' },
-    { speaker: '妖精', sprite: 'fairy', text: '（……けれど24階の三霊杖の紋章が刻まれた鉄門はまだ微かに共鳴している。塔の真の秘密は、まだ終わっていないのかもしれない……）' },
   ],
   shadow_26f_defeated: [
     { speaker: '勇者', sprite: 'hero', text: 'ふぅ……ブラッドシャドウがついに倒れた。塔を覆っていた闇が晴れていく……' },
-    { speaker: '勇者', sprite: 'hero', text: 'これで18階の姫を迎えて脱出できる。……だが、最下層の0階入口から奇妙な響きが聞こえる気がする。' },
+    { speaker: '勇者', sprite: 'hero', text: 'これで18階へ戻って姫を迎え、この塔を後にしよう。' },
   ],
   dragon_26f_defeated: [
     { speaker: '勇者', sprite: 'hero', text: 'ふぅ……ついに終わった。伝説の太古の魔竜すら、俺の剣の前に倒れた！' },
@@ -276,7 +272,7 @@ const JA_DIALOGUES: Record<string, DialogueLine[]> = {
   b2f_thief_treasury: [
     { speaker: '盗賊', sprite: 'thief', text: 'よお、あんたならここまで嗅ぎつけてくると思ってたぜ！ どうやって降りたかは聞くなよ、俺はずっと伝説の【王の宝庫】を狙ってたんだ！' },
     { speaker: '盗賊', sprite: 'thief', text: '左右の石壁の向こうには王家秘蔵の神装と秘宝が眠ってる——俺たちの仲だ、両方の壁をぶち抜いて開けてやるよ！' },
-    { speaker: '盗賊', sprite: 'thief', text: '宝庫の装備を回収したら下へ進みな。下のB3階は背筋が凍るほどヤバい気配がする……俺はここまでだぜ！' },
+    { speaker: '盗賊', sprite: 'thief', text: '宝庫の装備を回収したら下へ進みな。下のB4階は背筋が凍るほどヤバい気配がする……俺はここまでだぜ！' },
   ],
   b2f_thief_repeat: [
     { speaker: '盗賊', sprite: 'thief', text: '左右の【王の宝庫】の壁はもうぶち抜いておいたぜ！ 中の神装は好きに持っていって、残りは頼んだぞ！' },

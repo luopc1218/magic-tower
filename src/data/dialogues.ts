@@ -158,18 +158,16 @@ export const V112_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: '仙子', sprite: 'fairy', text: '祝你凯旋，真正的屠龙勇者！前往【最终圣域】迎接最后的决战吧！' },
   ],
 
-  // 普通结局：击败 26F 血影后触发
+  // 普通结局：击败 26F 血影后与 18F 公主对话触发
   ending_normal_shadow: [
-    { speaker: '血影', sprite: 'boss', text: '不可能……区区人类竟能斩碎吾之血影真身……但只要太古封印仍在，魔塔的噩梦终将卷土重来……' },
-    { speaker: '仙子', sprite: 'fairy', text: '太好了！盘踞在最终圣域的【血影】终于被彻底击溃，笼罩高塔的阴霾散去了一大半！' },
+    { speaker: '勇者', sprite: 'hero', text: '公主殿下，我回来了。深渊血影已经彻底倒下了。' },
     { speaker: '公主', sprite: 'princess', text: '勇士……谢谢你兑现了诺言！现在，我们可以一起离开这座高塔、返回王都了。' },
-    { speaker: '仙子', sprite: 'fairy', text: '（……不过，24 层深处那扇刻着三灵杖纹章的古老铁门仍在隐隐共鸣。或许，魔塔真正的太古秘密还未彻底终结……）' },
   ],
 
-  // 26F 击败深渊血影后：勇者自言自语准备回 18F 接公主撤退（同时 0F 出生格静默出现通往地下 B1F 的隐藏楼梯）
+  // 26F 击败深渊血影后：勇者自言自语准备回 18F 接公主撤退（不做任何地下关卡提示）
   shadow_26f_defeated: [
     { speaker: '勇者', sprite: 'hero', text: '呼……深渊血影终于倒下了。笼罩魔塔的阴霾正在散去……' },
-    { speaker: '勇者', sprite: 'hero', text: '现在可以回第 18 层找公主离开魔塔了。不过……魔塔最底层的 0F 入口，似乎隐约传来奇怪的回响。' },
+    { speaker: '勇者', sprite: 'hero', text: '一切威胁都已扫清，现在可以回第 18 层去找公主，带她一起离开这座魔塔了。' },
   ],
 
   // 26F 击败太古魔龙后：终极屠龙真结局收束
@@ -189,7 +187,7 @@ export const V112_DIALOGUES: Record<string, DialogueLine[]> = {
   b2f_thief_treasury: [
     { speaker: '小偷', sprite: 'thief', text: '哟，我就知道你会摸到这儿来！别问我怎么下来的，我早就盯上这间传说中的【王之宝库】了！' },
     { speaker: '小偷', sprite: 'thief', text: '左右两堵石墙后面塞满了王室历代封存的神装和秘宝——看在咱俩交情的份上，我顺手替你把两边的封墙都凿开！' },
-    { speaker: '小偷', sprite: 'thief', text: '拿完宝库里的东西就继续往下走吧，下面的 B3F 阴冷得吓人，我可不陪你下去啦！' },
+    { speaker: '小偷', sprite: 'thief', text: '拿完宝库里的东西就继续往下走吧，下面的 B4F 阴冷得吓人，我可不陪你下去啦！' },
   ],
 
   b2f_thief_repeat: [

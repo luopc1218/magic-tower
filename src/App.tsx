@@ -442,7 +442,7 @@ export default function App() {
         next.floors[0][9][5] = { kind: 'stairs_down', dir: 'up' };
         sound.bossVictory();
         saveAutoSnapshot(next);
-        setToast('深渊血影已陨落！可回 18F 找公主，或前往 0F 探索隐藏地下室！');
+        setToast('深渊血影已陨落！可以返回 18F 找公主撤离魔塔了');
         setDialogue({
           lines: V112_DIALOGUES.shadow_26f_defeated,
           currentIndex: 0,
@@ -551,7 +551,11 @@ export default function App() {
         heldKeysRef.current = [];
         setGame({ ...prev, hero: { ...prev.hero, facing } });
         sound.uiConfirm();
-        setActiveShop(prev.currentFloor === 11 ? 'gold_altar_11f' : 'gold_altar_3f');
+        setActiveShop(
+          prev.currentFloor === 11 || prev.currentFloor === 27
+            ? 'gold_altar_11f'
+            : 'gold_altar_3f'
+        );
         return false;
       }
 
@@ -606,7 +610,7 @@ export default function App() {
           if (!prev.flags.shadowDefeated && !prev.flags.basementCleared) {
             heldKeysRef.current = [];
             sound.blocked();
-            setToast('魔龙封印尚未松动——请先前往 26F 击败【深渊血影】！');
+            setToast('这扇古老的机关铁门紧闭着，纹丝不动。');
             return false;
           }
           pushUndo(prev);
@@ -640,7 +644,7 @@ export default function App() {
         sound.blocked();
         setToast(
           prev.currentFloor === 24
-            ? '24F 机关铁门紧闭着，需集齐【冰/炎/心】三支灵杖才能开启！'
+            ? '这扇古老的机关铁门紧闭着，纹丝不动。'
             : '机关铁门无法直接打开（去第 4 层找小偷帮忙）'
         );
         setGame({ ...prev, hero: { ...prev.hero, facing } });
@@ -736,7 +740,7 @@ export default function App() {
         }
 
         if (npcType === 'thief') {
-          if (fl === 28) {
+          if (fl === 29) {
             if (!prev.flags.b2fThiefDone) {
               setDialogue({
                 lines: V112_DIALOGUES.b2f_thief_treasury,
@@ -773,16 +777,16 @@ export default function App() {
         }
 
         if (npcType === 'princess') {
-          if (fl === 29) {
-            // B3F 真正公主：完成地下隐藏线，保留全部神装继续开启 24F 魔龙之门挑战传说级魔龙！
+          if (fl === 30) {
+            // B4F 真正公主：完成地下隐藏线，保留全部神装继续探索
             const next = deepCloneSnapshot(prev);
             next.flags.basementCleared = true;
-            if (next.floors[29]?.[1]?.[5]?.kind === 'npc') {
-              next.floors[29][1][5] = { kind: 'floor' };
+            if (next.floors[30]?.[1]?.[5]?.kind === 'npc') {
+              next.floors[30][1][5] = { kind: 'floor' };
             }
             sound.bossVictory();
             spawnFloat(nx, ny, '真公主已获救！', '#fde047');
-            setToast('已救出真正的公主！前往 24F 开启魔龙之门，挑战传说中的太古魔龙吧！');
+            setToast('已救出真正的公主！');
             setGame(next);
             saveAutoSnapshot(next);
             return false;
@@ -819,7 +823,7 @@ export default function App() {
             });
           } else if (fl === 5) {
             setActiveShop('exp_elder_5f');
-          } else if (fl === 13) {
+          } else if (fl === 13 || fl === 27) {
             setActiveShop('exp_elder_13f');
           } else if (fl === 15) {
             if (!prev.flags.elder15Bought) setActiveShop('elder_15f_sword');
@@ -836,6 +840,17 @@ export default function App() {
               currentIndex: 0,
             });
           }
+          return false;
+        }
+
+        if (npcType === 'merchant_buy') {
+          sound.uiConfirm();
+          setActiveShop('key_buyer_5f');
+          return false;
+        }
+        if (npcType === 'merchant_sell') {
+          sound.uiConfirm();
+          setActiveShop('key_seller_12f');
           return false;
         }
 
@@ -1167,7 +1182,7 @@ export default function App() {
         } else if (prev.currentFloor === 27 && cell.kind === 'stairs_up') {
           targetFloor = 0;
           customSpawn = { x: 5, y: 8 };
-        } else if (prev.currentFloor >= 27 && prev.currentFloor <= 29) {
+        } else if (prev.currentFloor >= 27 && prev.currentFloor <= 30) {
           if (cell.kind === 'stairs_down') {
             targetFloor = prev.currentFloor + 1;
             const nextDef = INITIAL_FLOORS.find((f) => f.floor === targetFloor);
@@ -1399,8 +1414,8 @@ export default function App() {
       return;
     } else if (action === 'b2f_open_treasury') {
       next.flags.b2fThiefDone = true;
-      if (next.floors[28]?.[4]?.[3]) next.floors[28][4][3] = { kind: 'floor' };
-      if (next.floors[28]?.[4]?.[7]) next.floors[28][4][7] = { kind: 'floor' };
+      if (next.floors[29]?.[4]?.[3]) next.floors[29][4][3] = { kind: 'floor' };
+      if (next.floors[29]?.[4]?.[7]) next.floors[29][4][7] = { kind: 'floor' };
       sound.secret();
       setToast('小偷凿开了左右两扇封墙，【王之宝库】已彻底开启！');
     } else if (action === 'enter_26f') {

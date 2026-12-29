@@ -178,9 +178,10 @@ export const FLOOR_META_I18N: Record<number, { name: Tr; subtitle: Tr }> = {
   24: { name: { zh: '地下秘层', en: 'Hidden Vault', ja: '地下秘層' }, subtitle: { zh: '飞羽宝库', en: 'Feather Treasury', ja: '飛羽の宝庫' } },
   25: { name: { zh: '第 25 层', en: '25F', ja: '25階' }, subtitle: { zh: '心之灵杖秘境', en: 'Realm of the Heart Wand', ja: '心の霊杖の秘境' } },
   26: { name: { zh: '最终圣域', en: 'Final Sanctum', ja: '最終聖域' }, subtitle: { zh: '血影决战', en: 'Final Showdown', ja: '最終決戦' } },
-  27: { name: { zh: '地下 B1 层', en: 'B1F', ja: '地下 B1階' }, subtitle: { zh: '勇者尸窖', en: 'Crypt of Fallen Heroes', ja: '勇者の屍窖' } },
-  28: { name: { zh: '地下 B2 层', en: 'B2F', ja: '地下 B2階' }, subtitle: { zh: '王之宝库', en: "The King's Treasury", ja: '王の宝庫' } },
-  29: { name: { zh: '地下 B3 层', en: 'B3F', ja: '地下 B3階' }, subtitle: { zh: '最初的梦魇', en: 'The First Nightmare', ja: '始まりの悪夢' } },
+  27: { name: { zh: '地下 B1 层', en: 'B1F', ja: '地下 B1階' }, subtitle: { zh: '勇者营地', en: "Hero's Outpost", ja: '勇者の拠点' } },
+  28: { name: { zh: '地下 B2 层', en: 'B2F', ja: '地下 B2階' }, subtitle: { zh: '勇者尸窖', en: 'Crypt of Fallen Heroes', ja: '勇者の屍窖' } },
+  29: { name: { zh: '地下 B3 层', en: 'B3F', ja: '地下 B3階' }, subtitle: { zh: '王之宝库', en: "The King's Treasury", ja: '王の宝庫' } },
+  30: { name: { zh: '地下 B4 层', en: 'B4F', ja: '地下 B4階' }, subtitle: { zh: '最初的梦魇', en: 'The First Nightmare', ja: '始まりの悪夢' } },
 };
 
 export function getFloorText(floor: number, lang: Language = currentLanguage): { name: string; subtitle: string; code: string } {

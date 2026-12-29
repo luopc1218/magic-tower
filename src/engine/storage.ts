@@ -36,7 +36,7 @@ function isValidGrid(grid: unknown): grid is TileCell[][] {
   );
 }
 
-const MAX_FLOOR = 29; // 0..26F + B1F..B3F (27..29)
+const MAX_FLOOR = 30; // 0..26F + B1F..B4F (27..30)
 
 function hasEntity(grid: TileCell[][] | undefined, kind: TileCell['kind'], id?: string): boolean {
   if (!grid) return false;
@@ -64,7 +64,7 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
     ? Math.floor(s.currentFloor)
     : 0;
   const clampedFromLegacyBasement = rawCurFloor > MAX_FLOOR;
-  const currentFloor = safeInt(rawCurFloor, 0, 0, MAX_FLOOR);
+  let currentFloor = safeInt(rawCurFloor, 0, 0, MAX_FLOOR);
   const rawFloors = s.floors as Record<string | number, unknown>;
   const freshFloors = cloneInitialFloors();
   const floors: Record<number, TileCell[][]> = {};
@@ -81,6 +81,20 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
       );
     } else if (freshFloors[f]) {
       floors[f] = freshFloors[f];
+    }
+  }
+
+  // 向下兼容旧版 3 层地下室存档（旧 27/28/29 = 尸窖/宝库/梦魇 -> 顺延到新 28/29/30，并插入全新 27 = B1F 勇者营地）
+  const isLegacy3FloorBasement =
+    !hasEntity(floors[27], 'shop_center') &&
+    (hasEntity(floors[27], 'monster', 'm_33') || hasEntity(floors[28], 'npc', 'thief') || hasEntity(floors[29], 'npc', 'princess'));
+  if (isLegacy3FloorBasement) {
+    floors[30] = floors[29];
+    floors[29] = floors[28];
+    floors[28] = floors[27];
+    floors[27] = freshFloors[27];
+    if (currentFloor >= 27 && currentFloor <= 29) {
+      currentFloor += 1;
     }
   }
 
@@ -131,12 +145,12 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
 
   const basementCleared =
     Boolean(fl.basementCleared) ||
-    (visitedFloors.includes(29) && !hasEntity(floors[29], 'npc', 'princess'));
+    (visitedFloors.includes(30) && !hasEntity(floors[30], 'npc', 'princess'));
 
   const b2fThiefDone =
     Boolean(fl.b2fThiefDone) ||
-    floors[28]?.[4]?.[3]?.kind === 'floor' ||
-    floors[28]?.[4]?.[7]?.kind === 'floor';
+    floors[29]?.[4]?.[3]?.kind === 'floor' ||
+    floors[29]?.[4]?.[7]?.kind === 'floor';
 
   const thief2fOpened = Boolean(fl.thief2fOpened) || floors[2]?.[6]?.[1]?.kind === 'floor';
   const thief18fOpened = Boolean(fl.thief18fOpened) || floors[18]?.[8]?.[5]?.kind === 'floor';
@@ -174,9 +188,9 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
     if (floors[0]?.[9]?.[5]) floors[0][9][5] = { kind: 'stairs_down', dir: 'up' };
     if (floors[26]?.[10]?.[5]) floors[26][10][5] = { kind: 'stairs_down', dir: 'up' };
   }
-  if (b2fThiefDone && floors[28]) {
-    if (floors[28][4]?.[3]) floors[28][4][3] = { kind: 'floor' };
-    if (floors[28][4]?.[7]) floors[28][4][7] = { kind: 'floor' };
+  if (b2fThiefDone && floors[29]) {
+    if (floors[29][4]?.[3]) floors[29][4][3] = { kind: 'floor' };
+    if (floors[29][4]?.[7]) floors[29][4][7] = { kind: 'floor' };
   }
 
   let heroX = clampedFromLegacyBasement ? 5 : safeInt(h.x, 5, 0, 10);

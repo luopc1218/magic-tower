@@ -20,10 +20,32 @@ interface RawBasementFloor {
 }
 
 const RAW_BASEMENT: RawBasementFloor[] = [
-  // B1F (27): 勇者尸窖 — 精英怪喂经验 + 4 处严格夹道奖品分叉（出入口落点严格为空地板）
+  // B1F (27): 勇者营地 — 伙伴临时营地，汇聚全部商人（高级祭坛/高级经验老人/钥匙买商/钥匙卖商）与大量免费钥匙/属性补给
   {
     floor: 27,
     name: '地下 B1 层',
+    subtitle: '勇者营地',
+    theme: 'entrance',
+    upSpawn: { x: 5, y: 1 },
+    downSpawn: { x: 5, y: 9 },
+    rows: [
+      '#####U#####',
+      '####...####',
+      '#yk.LCQ.ky#',
+      '#p.......p#',
+      '#a..E.M..d#',
+      '#g...N...g#',
+      '#a.......d#',
+      '#b..k.k..y#',
+      '####...####',
+      '#####.#####',
+      '#####D#####',
+    ],
+  },
+  // B2F (28): 勇者尸窖 — 精英怪喂经验 + 4 处严格夹道奖品分叉
+  {
+    floor: 28,
+    name: '地下 B2 层',
     subtitle: '勇者尸窖',
     theme: 'crypt',
     upSpawn: { x: 5, y: 1 },
@@ -36,16 +58,16 @@ const RAW_BASEMENT: RawBasementFloor[] = [
       '#####2#####',
       '#####B#####',
       '#####3#####',
-      '#g23Y3Y32p#',
+      '#k23Y3Y32p#',
       '#a###3###d#',
       '#####.#####',
       '#####D#####',
     ],
   },
-  // B2F (28): 王之宝库 — 中央遇小偷(T)，对话后凿开 (3,4) 与 (7,4) 墙体开启左右「王之宝库」
+  // B3F (29): 王之宝库 — 中央遇小偷(T)，对话后凿开 (3,4) 与 (7,4) 墙体开启左右「王之宝库」
   {
-    floor: 28,
-    name: '地下 B2 层',
+    floor: 29,
+    name: '地下 B3 层',
     subtitle: '王之宝库',
     theme: 'sanctum',
     upSpawn: { x: 5, y: 1 },
@@ -55,7 +77,7 @@ const RAW_BASEMENT: RawBasementFloor[] = [
       '#####.#####',
       '#Wa#444#dS#',
       '#Hp#.#.#pk#',
-      '#aa#.T.#dd#',
+      '#aa#.T.#db#',
       '####.5.####',
       '#####B#####',
       '#k45Y5Y54g#',
@@ -64,10 +86,10 @@ const RAW_BASEMENT: RawBasementFloor[] = [
       '#####D#####',
     ],
   },
-  // B3F (29): 最初的梦魇 — 战前精英补给密室 -> 3x3「最初的勇者之梦魇」 -> 最北端 (5,1) 真公主
+  // B4F (30): 最初的梦魇 — 战前精英补给密室 -> 3x3「最初的勇者之梦魇」 -> 最北端 (5,1) 真公主
   {
-    floor: 29,
-    name: '地下 B3 层',
+    floor: 30,
+    name: '地下 B4 层',
     subtitle: '最初的梦魇',
     theme: 'sanctum',
     upSpawn: { x: 5, y: 9 },
@@ -96,6 +118,9 @@ function parseCell(ch: string): TileCell {
     case 'Y': return { kind: 'door_yellow' };
     case 'B': return { kind: 'door_blue' };
     case 'R': return { kind: 'door_red' };
+    case 'L': return { kind: 'shop_left' };
+    case 'C': return { kind: 'shop_center' };
+    case 'Q': return { kind: 'shop_right' };
     case 'U': return { kind: 'stairs_up', dir: 'down' };
     case 'D': return { kind: 'stairs_down', dir: 'up' };
     case 'y': return { kind: 'item', id: 'key_yellow' };
@@ -109,6 +134,9 @@ function parseCell(ch: string): TileCell {
     case 'H': return { kind: 'item', id: 'holy_water' };
     case 'W': return { kind: 'item', id: 'sword_godslayer' };
     case 'S': return { kind: 'item', id: 'shield_eternal' };
+    case 'E': return { kind: 'npc', id: 'elder' };
+    case 'M': return { kind: 'npc', id: 'merchant_buy' };
+    case 'N': return { kind: 'npc', id: 'merchant_sell' };
     case 'T': return { kind: 'npc', id: 'thief' };
     case 'P': return { kind: 'npc', id: 'princess' };
     case '1': return { kind: 'monster', id: 'm_33' };
