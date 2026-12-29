@@ -91,7 +91,12 @@ export const OpeningPrologue: React.FC<OpeningPrologueProps> = ({ onComplete }) 
         </div>
 
         <div className="prologue-prompt">
-          {allShown ? '按 Space / Enter 或点击踏入魔塔' : '按 Space / 点击继续'}
+          <span className="pc-only">
+            {allShown ? '按 Space / Enter 或点击踏入魔塔' : '按 Space / 点击继续'}
+          </span>
+          <span className="mobile-only">
+            {allShown ? '点击屏幕踏入魔塔' : '点击屏幕继续'}
+          </span>
         </div>
       </div>
 
@@ -103,7 +108,7 @@ export const OpeningPrologue: React.FC<OpeningPrologueProps> = ({ onComplete }) 
           finish();
         }}
       >
-        跳过 (Esc)
+        跳过<span className="pc-only"> (Esc)</span>
       </button>
     </div>
   );

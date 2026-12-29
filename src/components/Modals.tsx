@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Trophy, Sparkles, ArrowRight } from 'lucide-react';
+import { Trophy, Sparkles, ArrowRight, X } from 'lucide-react';
 import {
   DialogueState,
   HeroState,
@@ -13,14 +13,14 @@ import { calculateCombat } from '../engine/combat';
 import { spriteUrl } from '../engine/spriteLoader';
 import { sound } from '../engine/sound';
 
-/* ================= 怪物图鉴（纯键盘 L / Esc 关闭） ================= */
+/* ================= 怪物图鉴（支持键盘 L / Esc 及点击遮罩 / × 关闭） ================= */
 export const BestiaryModal: React.FC<{
   grid: TileCell[][];
   hero: HeroState;
   floor: number;
   monsterFlags?: { boss16Defeated?: boolean; boss19Defeated?: boolean };
   onClose: () => void;
-}> = ({ grid, hero, floor, monsterFlags }) => {
+}> = ({ grid, hero, floor, monsterFlags, onClose }) => {
   const uniqueIds = Array.from(
     new Set(
       grid
@@ -35,12 +35,22 @@ export const BestiaryModal: React.FC<{
     .filter((m): m is MonsterDef => Boolean(m))
     .sort((a, b) => a.hp + a.atk * 3 - (b.hp + b.atk * 3));
 
+  const closeWithSfx = () => {
+    sound.uiClose();
+    onClose();
+  };
+
   return (
-    <div className="modal-backdrop">
-      <div className="modal-card wide">
+    <div className="modal-backdrop" onClick={closeWithSfx}>
+      <div className="modal-card wide" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>圣光徽 · {floor >= 27 ? `B${floor - 26}F` : `${floor}F`}</h3>
-          <span className="kbd-hint">L / Esc 关闭</span>
+          <div className="modal-header-right">
+            <span className="kbd-hint pc-only">L / Esc 关闭</span>
+            <button type="button" className="modal-close-btn" onClick={closeWithSfx} aria-label="关闭">
+              <X size={15} />
+            </button>
+          </div>
         </div>
 
         {list.length === 0 ? (
@@ -235,12 +245,22 @@ export const ShopModal: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [cfg.options, idx, onBuy, onClose]);
 
+  const closeShop = () => {
+    sound.uiClose();
+    onClose();
+  };
+
   return (
-    <div className="modal-backdrop">
-      <div className="modal-card">
+    <div className="modal-backdrop" onClick={closeShop}>
+      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>{cfg.title}</h3>
-          <span className="kbd-hint">↑↓ 选择 · Enter 购买 · Esc 离开</span>
+          <div className="modal-header-right">
+            <span className="kbd-hint pc-only">↑↓ 选择 · Enter 购买 · Esc 离开</span>
+            <button type="button" className="modal-close-btn" onClick={closeShop} aria-label="离开商店">
+              <X size={15} />
+            </button>
+          </div>
         </div>
 
         <div className="shop-wallet">
@@ -251,15 +271,23 @@ export const ShopModal: React.FC<{
 
         <div className="shop-options">
           {cfg.options.map((opt, i) => (
-            <div
+            <button
               key={opt.id}
+              type="button"
               className={`shop-opt-btn ${i === idx ? 'kbd-selected' : ''} ${!opt.canAfford ? 'is-disabled' : ''}`}
+              onMouseEnter={() => setIdx(i)}
+              onClick={() => {
+                setIdx(i);
+                onBuy(opt.id);
+              }}
             >
               <span>{opt.label}</span>
               <span className="shop-cost">{opt.costText}</span>
-            </div>
+            </button>
           ))}
         </div>
+
+        <div className="modal-footer-hint mobile-only">点击商品购买 · 点击右上角 × 离开</div>
       </div>
     </div>
   );
@@ -310,12 +338,22 @@ export const FloorJumpModal: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [sorted, idx, onJump, onClose]);
 
+  const closeFlyer = () => {
+    sound.uiClose();
+    onClose();
+  };
+
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={closeFlyer}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>风之罗盘 · 楼层传送</h3>
-          <span className="kbd-hint">点击或方向键选层 · Esc 关</span>
+          <div className="modal-header-right">
+            <span className="kbd-hint pc-only">方向键 / 点击选层 · Esc 关</span>
+            <button type="button" className="modal-close-btn" onClick={closeFlyer} aria-label="关闭">
+              <X size={15} />
+            </button>
+          </div>
         </div>
         <div className="floor-grid">
           {sorted.map((fl, i) => (
@@ -378,14 +416,24 @@ export const SaveLoadModal: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [slots, idx, allowSave, onSave, onLoad, onClose]);
 
+  const closeSave = () => {
+    sound.uiClose();
+    onClose();
+  };
+
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={closeSave}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>{allowSave ? '存档 / 读档' : '读取存档'}</h3>
-          <span className="kbd-hint">
-            {allowSave ? '点击或 Enter 存入 · R 读取 · Esc 关' : '点击或 Enter 读取 · Esc 关'}
-          </span>
+          <div className="modal-header-right">
+            <span className="kbd-hint pc-only">
+              {allowSave ? 'Enter 存入 · R 读取 · Esc 关' : '点击或 Enter 读取 · Esc 关'}
+            </span>
+            <button type="button" className="modal-close-btn" onClick={closeSave} aria-label="关闭">
+              <X size={15} />
+            </button>
+          </div>
         </div>
 
         <div className="save-list">
@@ -408,6 +456,32 @@ export const SaveLoadModal: React.FC<{
                   </div>
                 ) : (
                   <div className="save-empty">空白</div>
+                )}
+              </div>
+              <div className="save-row-actions">
+                {allowSave && (
+                  <button
+                    type="button"
+                    className="save-act-btn primary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSave(i + 1);
+                    }}
+                  >
+                    存档
+                  </button>
+                )}
+                {meta && (
+                  <button
+                    type="button"
+                    className="save-act-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onLoad(i + 1);
+                    }}
+                  >
+                    读取
+                  </button>
                 )}
               </div>
             </div>
@@ -454,7 +528,9 @@ export const DialogueBox: React.FC<{
             {dialogue.currentIndex + 1} / {dialogue.lines.length}
           </span>
           <span className="dialogue-next">
-            {isLast ? 'Space / Enter 继续' : 'Space / Enter 下一句'} <ArrowRight size={14} />
+            <span className="pc-only">{isLast ? 'Space / Enter 继续' : 'Space / Enter 下一句'}</span>
+            <span className="mobile-only">{isLast ? '点击继续' : '点击下一句'}</span>{' '}
+            <ArrowRight size={14} />
           </span>
         </div>
       </div>
@@ -574,10 +650,10 @@ export const VictoryModal: React.FC<{
 
         <div className="victory-actions">
           <button type="button" className="victory-btn primary" onClick={onRestart}>
-            重新挑战 (Enter)
+            重新挑战<span className="pc-only"> (Enter)</span>
           </button>
           <button type="button" className="victory-btn" onClick={onContinue}>
-            继续探索 (Esc)
+            继续探索<span className="pc-only"> (Esc)</span>
           </button>
         </div>
       </div>

@@ -146,7 +146,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onChange
           })}
         </div>
 
-        <div className="modal-footer-hint">点击或 ←→ 切换 · Esc 返回</div>
+        <div className="modal-footer-hint">
+          <span className="pc-only">点击或 ←→ 切换 · Esc 返回</span>
+          <span className="mobile-only">点击选项切换 · 点击外部或 × 返回</span>
+        </div>
       </div>
     </div>
   );

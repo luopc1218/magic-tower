@@ -175,8 +175,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
 
           <div className="aaa-press-prompt" role="button" tabIndex={0}>
-            <span className="aaa-press-cn">按任意键或点击屏幕继续</span>
-            <span className="aaa-press-en">PRESS ANY KEY OR CLICK TO CONTINUE</span>
+            <span className="aaa-press-cn pc-only">按任意键或点击屏幕继续</span>
+            <span className="aaa-press-cn mobile-only">点击屏幕继续</span>
+            <span className="aaa-press-en pc-only">PRESS ANY KEY OR CLICK TO CONTINUE</span>
+            <span className="aaa-press-en mobile-only">TAP SCREEN TO CONTINUE</span>
           </div>
         </div>
       ) : (

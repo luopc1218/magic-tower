@@ -261,7 +261,10 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
                 <Zap size={11} /> 4× 加速中
               </span>
             ) : (
-              <span className="battle-space-tip">按住 Space / 长按屏幕 4×</span>
+              <span className="battle-space-tip">
+                <span className="pc-only">按住 Space 4×</span>
+                <span className="mobile-only">长按屏幕 4×</span>
+              </span>
             )}
           </span>
         </div>
