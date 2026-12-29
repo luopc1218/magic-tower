@@ -626,10 +626,15 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
       tmpProj.set(hx, 0.5, hz).project(camera);
       tiltShiftPass.uniforms.uFocusY.value = THREE.MathUtils.clamp((tmpProj.y + 1) * 0.5, 0.22, 0.78);
 
-      // 7. 根据画质等级渲染 3D HD-2D 场景（低画质直接绕过后期合成，极大提升低配设备帧率）
-      if (p.graphicsQuality === 'low') {
+      // 7. 根据画质等级与设备类型渲染 3D HD-2D 场景
+      // 移动端/触屏设备直接走原生主渲染管线，100% 避免 iOS/Android GPU 离屏后期帧缓冲黑屏并稳住 60fps；
+      // PC 宽屏端完整保留 UnrealBloom + 移轴景深后期管线，零改动！
+      const useMobileSafeRender = isCoarsePointer || viewSizeRef.current.width <= 900;
+      if (p.graphicsQuality === 'low' || useMobileSafeRender) {
+        renderer.toneMappingExposure = useMobileSafeRender ? 1.24 : 1.14;
         renderer.render(scene, camera);
       } else {
+        renderer.toneMappingExposure = 1.14;
         tiltShiftPass.enabled = p.graphicsQuality === 'high';
         composer.render();
       }

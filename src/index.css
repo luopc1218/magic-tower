@@ -3658,7 +3658,8 @@ body {
   #root,
   .fullscreen-game-root,
   .fullscreen-stage,
-  .aaa-title-root {
+  .aaa-title-root,
+  .prologue-root {
     height: 100dvh;
     overscroll-behavior: none;
     touch-action: manipulation;
@@ -3667,7 +3668,8 @@ body {
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* 隐藏 PC 端占屏元素，交给移动端紧凑 HUD 接管 */
+  /* 隐藏整层 PC 端 HUD（顶徽章/日志流/双球底栏/右侧快捷键提示），由移动端专属 HUD 完全接管 */
+  .game-hud-layer,
   .hud-top-banner,
   .hud-bottom-dock,
   .hud-corner-keys,
@@ -3691,20 +3693,27 @@ body {
     top: 0;
     left: 0;
     right: 0;
-    padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 7px;
-    background: linear-gradient(180deg, rgba(10, 8, 9, 0.94) 0%, rgba(14, 11, 12, 0.86) 82%, rgba(14, 11, 12, 0) 100%);
-    border-bottom: 1px solid rgba(196, 162, 98, 0.25);
+    padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 6px;
+    background: linear-gradient(180deg, rgba(10, 8, 9, 0.94) 0%, rgba(14, 11, 12, 0.88) 88%, rgba(14, 11, 12, 0.65) 100%);
+    border-bottom: 1px solid rgba(196, 162, 98, 0.28);
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
+    backdrop-filter: blur(6px);
   }
 
-  .mobile-top-row,
-  .mobile-sub-row {
+  .mobile-top-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mobile-top-right {
+    display: flex;
+    align-items: center;
     gap: 6px;
+    flex-shrink: 0;
   }
 
   .mobile-floor-pill {
@@ -3712,35 +3721,37 @@ body {
     align-items: center;
     gap: 5px;
     padding: 2px 8px;
-    background: rgba(142, 34, 34, 0.35);
+    background: rgba(142, 34, 34, 0.36);
     border: 1px solid rgba(224, 184, 108, 0.42);
-    border-radius: 3px;
-    flex-shrink: 0;
+    border-radius: 4px;
+    min-width: 0;
+    flex: 1;
+    max-width: fit-content;
   }
 
   .mobile-floor-code {
     font-size: 12px;
     font-weight: 800;
     color: #f6d586;
+    flex-shrink: 0;
   }
 
   .mobile-floor-name {
     font-size: 11px;
     color: #e6d6b8;
-    max-width: 82px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .mobile-core-stats {
+  .mobile-stats-grid {
     display: flex;
     align-items: center;
-    gap: 7px;
-    font-size: 11.5px;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
     font-weight: 700;
-    flex-wrap: nowrap;
-    overflow: hidden;
+    padding: 1px 2px;
   }
 
   .mstat {
@@ -3748,37 +3759,32 @@ body {
     text-shadow: 0 1px 4px #000;
   }
 
-  .mstat.lv { color: #f6d586; }
+  .mstat.lv { color: #f6d586; font-size: 12px; font-weight: 800; }
   .mstat.hp { color: #fca5a5; }
   .mstat.atk { color: #fdba74; }
   .mstat.def { color: #93c5fd; }
-  .mstat.gold { color: #fde047; font-size: 11px; font-weight: 700; }
-  .mstat.exp { color: #c4b5fd; font-size: 11px; font-weight: 700; }
+  .mstat.gold { color: #fde047; }
+  .mstat.exp { color: #c4b5fd; }
 
-  .mobile-res-group {
+  .mobile-keys-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-  }
-
-  .mobile-keys-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    gap: 14px;
+    padding: 0 2px;
   }
 
   .mkey {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
-    font-size: 12px;
+    gap: 4px;
+    font-size: 11.5px;
     font-weight: 700;
     color: #f5e6c8;
   }
 
   .mkey img {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
     image-rendering: pixelated;
   }
 
@@ -3786,8 +3792,8 @@ body {
     width: 28px;
     height: 28px;
     border-radius: 5px;
-    border: 1px solid rgba(196, 162, 98, 0.35);
-    background: rgba(20, 15, 14, 0.78);
+    border: 1px solid rgba(196, 162, 98, 0.38);
+    background: rgba(20, 15, 14, 0.82);
     color: #e6d0a3;
     display: inline-flex;
     align-items: center;
@@ -3800,24 +3806,25 @@ body {
     left: 0;
     right: 0;
     bottom: 0;
-    padding: 8px 14px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
+    gap: 10px;
     pointer-events: none;
   }
 
   .mobile-dpad {
     pointer-events: auto;
     display: grid;
-    grid-template-columns: repeat(3, 48px);
-    grid-template-rows: repeat(3, 48px);
-    gap: 4px;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 3px;
     touch-action: none;
   }
 
   .dpad-btn {
-    background: rgba(18, 13, 12, 0.78);
+    background: rgba(18, 13, 12, 0.82);
     border: 1px solid rgba(214, 174, 96, 0.45);
     border-radius: 10px;
     color: #f3dca2;
@@ -3830,7 +3837,7 @@ body {
   }
 
   .dpad-btn:active {
-    background: rgba(168, 42, 42, 0.72);
+    background: rgba(168, 42, 42, 0.78);
     border-color: #f9d878;
     transform: scale(0.94);
   }
@@ -3844,7 +3851,7 @@ body {
     align-items: center;
     justify-content: center;
     color: rgba(214, 174, 96, 0.42);
-    font-size: 12px;
+    font-size: 11px;
   }
   .dpad-btn.right { grid-column: 3; grid-row: 2; }
   .dpad-btn.down { grid-column: 2; grid-row: 3; }
@@ -3852,15 +3859,15 @@ body {
   .mobile-action-grid {
     pointer-events: auto;
     display: grid;
-    grid-template-columns: repeat(3, 52px);
-    gap: 6px;
+    grid-template-columns: repeat(3, 48px);
+    gap: 5px;
   }
 
   .mact-btn {
-    height: 48px;
+    height: 44px;
     border-radius: 9px;
-    border: 1px solid rgba(206, 168, 96, 0.4);
-    background: rgba(18, 13, 12, 0.8);
+    border: 1px solid rgba(206, 168, 96, 0.42);
+    background: rgba(18, 13, 12, 0.82);
     color: #f0dbb0;
     display: flex;
     flex-direction: column;
@@ -3874,7 +3881,7 @@ body {
   }
 
   .mact-btn:active {
-    background: rgba(168, 42, 42, 0.68);
+    background: rgba(168, 42, 42, 0.72);
     border-color: #f9d878;
   }
 
@@ -3882,19 +3889,45 @@ body {
     opacity: 0.42;
   }
 
-  /* 屏幕中央提醒上移避开顶部状态栏 */
+  /* 屏幕中央提醒位于顶部状态栏下方，绝不重叠 */
   .screen-popup-stack {
-    top: calc(env(safe-area-inset-top, 0px) + 76px) !important;
+    top: calc(env(safe-area-inset-top, 0px) + 92px) !important;
     max-width: 90vw;
   }
 
-  /* 标题界面移动端居中适配 */
+  /* 标题界面与 Press Any Key 封面移动端适配 */
   .aaa-title-stage {
-    padding-left: 24px;
-    padding-right: 24px;
+    padding: 20px 24px;
     max-width: 100%;
     align-items: center;
     text-align: center;
+  }
+
+  .aaa-logo-main {
+    font-size: clamp(48px, 13vw, 68px);
+    letter-spacing: 12px;
+    padding-left: 12px;
+  }
+
+  .aaa-press-stage {
+    padding: 0 20px;
+    gap: 36px;
+  }
+
+  .aaa-press-prompt {
+    padding: 12px 20px;
+  }
+
+  .aaa-press-cn {
+    font-size: 15px;
+    letter-spacing: 3px;
+    padding-left: 3px;
+  }
+
+  .aaa-press-en {
+    font-size: 9px;
+    letter-spacing: 2px;
+    padding-left: 2px;
   }
 
   .aaa-logo-rule {
@@ -3902,7 +3935,7 @@ body {
   }
 
   .aaa-menu {
-    width: min(300px, 86vw);
+    width: min(280px, 84vw);
   }
 
   .aaa-mute-pill {
@@ -3914,20 +3947,72 @@ body {
     display: none;
   }
 
-  /* 对话框、战斗面板与弹窗移动端全宽安全区适配 */
+  /* 开场序幕移动端排版（防止文字溢出或与跳过按钮重叠） */
+  .prologue-content {
+    width: 90vw !important;
+    padding: 64px 16px 48px !important;
+    gap: 18px !important;
+  }
+
+  .prologue-line {
+    font-size: 15px !important;
+    line-height: 1.75 !important;
+  }
+
+  .prologue-skip-btn {
+    top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
+    bottom: auto !important;
+    right: 14px !important;
+  }
+
+  /* 对话框：全屏透明可点击层（彻底解决 pointer-events: none 导致无法继续！） */
   .dialogue-overlay {
-    padding: 0 10px calc(env(safe-area-inset-bottom, 0px) + 14px) !important;
+    position: fixed !important;
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    transform: none !important;
+    z-index: 65 !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: 12px 10px calc(env(safe-area-inset-bottom, 0px) + 14px) !important;
+    background: rgba(5, 4, 6, 0.35) !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
   }
 
   .dialogue-box {
     width: 100% !important;
     max-width: 100% !important;
     padding: 12px 14px !important;
+    pointer-events: auto !important;
+  }
+
+  .dialogue-body-row {
+    gap: 10px !important;
+  }
+
+  .dialogue-portrait-frame {
+    width: 52px !important;
+    height: 52px !important;
+    flex-shrink: 0;
   }
 
   .dialogue-text {
-    font-size: 14px !important;
+    font-size: 13.5px !important;
     line-height: 1.55 !important;
+  }
+
+  /* 战斗遮罩层级高于顶栏 */
+  .battle-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 70 !important;
+    padding: 12px !important;
   }
 
   .battle-panel {
@@ -3935,28 +4020,53 @@ body {
     padding: 12px !important;
   }
 
+  /* 所有弹窗层级高于移动顶栏，全宽安全滚动 */
+  .modal-backdrop {
+    z-index: 80 !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 10px calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+  }
+
   .modal-card,
+  .modal-card.wide,
   .bestiary-modal,
   .settings-modal,
   .victory-card {
     width: min(94vw, 520px) !important;
+    max-width: 94vw !important;
     max-height: 82dvh !important;
-    overflow-y: auto;
+    overflow-y: auto !important;
+  }
+
+  .bestiary-table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .bestiary-table th,
+  .bestiary-table td {
+    padding: 6px 5px !important;
+    font-size: 11px !important;
+    white-space: nowrap;
   }
 
   /* 横屏手机进一步收紧虚拟按键，给 3D 画布留出充足视野 */
   @media (orientation: landscape) and (max-height: 520px) {
+    .mobile-top-bar {
+      padding: 4px 10px;
+      gap: 2px;
+    }
+
     .mobile-dpad {
-      grid-template-columns: repeat(3, 40px);
-      grid-template-rows: repeat(3, 40px);
+      grid-template-columns: repeat(3, 38px);
+      grid-template-rows: repeat(3, 38px);
     }
 
     .mobile-action-grid {
-      grid-template-columns: repeat(3, 46px);
+      grid-template-columns: repeat(3, 44px);
     }
 
     .mact-btn {
-      height: 40px;
+      height: 38px;
       font-size: 9px;
     }
   }

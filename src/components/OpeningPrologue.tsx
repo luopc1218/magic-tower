@@ -23,7 +23,7 @@ export const OpeningPrologue: React.FC<OpeningPrologueProps> = ({ onComplete }) 
     setFadingOut(true);
     window.setTimeout(() => {
       onComplete();
-    }, 420);
+    }, 220);
   };
 
   // 每 2.4 秒自动浮现下一段经典前情提要

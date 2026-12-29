@@ -72,56 +72,55 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
 
   return (
     <div className="mobile-hud-layer">
-      {/* 顶部紧凑双行状态栏 */}
+      {/* 顶部紧凑状态栏（三行清晰分区，绝不挤占重叠） */}
       <header className="mobile-top-bar">
         <div className="mobile-top-row">
           <div className="mobile-floor-pill">
             <span className="mobile-floor-code">{floorLabel}</span>
             <span className="mobile-floor-name">{floorName}</span>
           </div>
-          <div className="mobile-core-stats">
+          <div className="mobile-top-right">
             <span className="mstat lv">Lv.{hero.level}</span>
-            <span className="mstat hp">HP {hero.hp}</span>
-            <span className="mstat atk">攻 {hero.atk}</span>
-            <span className="mstat def">防 {hero.def}</span>
+            <button
+              type="button"
+              className="mobile-mini-icon-btn"
+              aria-label={muted ? '开启音效' : '静音'}
+              onClick={onToggleMute}
+            >
+              {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+            </button>
+            <button
+              type="button"
+              className="mobile-mini-icon-btn"
+              aria-label="返回主菜单"
+              onClick={onBackToTitle}
+            >
+              <Home size={14} />
+            </button>
           </div>
-          <button
-            type="button"
-            className="mobile-mini-icon-btn"
-            aria-label="返回主菜单"
-            onClick={onBackToTitle}
-          >
-            <Home size={14} />
-          </button>
         </div>
 
-        <div className="mobile-sub-row">
-          <div className="mobile-res-group">
-            <span className="mstat gold">金 {hero.gold}</span>
-            <span className="mstat exp">经 {hero.exp}</span>
-          </div>
-          <div className="mobile-keys-group">
-            <span className="mkey yellow">
-              <img src={spriteUrl('i_key_yellow')} alt="黄钥匙" />
-              {hero.keys.yellow}
-            </span>
-            <span className="mkey blue">
-              <img src={spriteUrl('i_key_blue')} alt="蓝钥匙" />
-              {hero.keys.blue}
-            </span>
-            <span className="mkey red">
-              <img src={spriteUrl('i_key_red')} alt="红钥匙" />
-              {hero.keys.red}
-            </span>
-          </div>
-          <button
-            type="button"
-            className="mobile-mini-icon-btn"
-            aria-label={muted ? '开启音效' : '静音'}
-            onClick={onToggleMute}
-          >
-            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-          </button>
+        <div className="mobile-stats-grid">
+          <span className="mstat hp">生 {hero.hp}</span>
+          <span className="mstat atk">攻 {hero.atk}</span>
+          <span className="mstat def">防 {hero.def}</span>
+          <span className="mstat gold">金 {hero.gold}</span>
+          <span className="mstat exp">经 {hero.exp}</span>
+        </div>
+
+        <div className="mobile-keys-row">
+          <span className="mkey yellow">
+            <img src={spriteUrl('i_key_yellow')} alt="黄钥匙" />
+            {hero.keys.yellow}
+          </span>
+          <span className="mkey blue">
+            <img src={spriteUrl('i_key_blue')} alt="蓝钥匙" />
+            {hero.keys.blue}
+          </span>
+          <span className="mkey red">
+            <img src={spriteUrl('i_key_red')} alt="红钥匙" />
+            {hero.keys.red}
+          </span>
         </div>
       </header>
 
