@@ -72,7 +72,7 @@ for (const file of allFiles) {
 
 fs.rmSync(tmpAudioDir, { recursive: true, force: true });
 
-// 4. Assemble standalone offline HTML
+// 4. Assemble standalone offline HTML (with instant 0ms gothic boot splash before parsing the asset bundle)
 const assetsJson = JSON.stringify(assets).replace(/<\/script>/gi, '<\\/script>');
 const standaloneHtml = `<!doctype html>
 <html lang="zh-CN">
@@ -80,11 +80,27 @@ const standaloneHtml = `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>魔塔 · HD-2D v1.0</title>
+    <style>
+      html,body{margin:0;padding:0;background:#0a0808;color:#e8d7b4;overflow:hidden}
+      #boot-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 42%,#1e1513 0%,#0b0808 72%);transition:opacity .45s ease;font-family:'Songti SC','Noto Serif SC',Georgia,serif}
+      #boot-title{font-size:44px;letter-spacing:14px;color:#f3dca2;text-shadow:0 4px 24px rgba(0,0,0,.9),0 0 18px rgba(235,194,96,.28);margin:0;padding-left:14px}
+      #boot-sub{font-size:12px;letter-spacing:4px;color:#9f8c70;text-transform:uppercase;margin-top:-10px}
+      #boot-track{width:260px;height:6px;background:rgba(255,245,220,.08);border:1px solid rgba(196,162,98,.38);padding:1px;box-shadow:0 4px 16px rgba(0,0,0,.65)}
+      #boot-bar{height:100%;width:18%;background:linear-gradient(90deg,#9c6b22 0%,#f2cf74 100%);transition:width .28s ease}
+      #boot-status{font-family:-apple-system,'PingFang SC',sans-serif;font-size:12px;color:#bca98c;letter-spacing:1px}
+    </style>
     <style>${cssCode}</style>
-    <script>window.__EMBEDDED_ASSETS__=${assetsJson};</script>
   </head>
   <body>
+    <div id="boot-splash">
+      <h1 id="boot-title">魔 塔</h1>
+      <div id="boot-sub">HD-2D · v1.0</div>
+      <div id="boot-track"><div id="boot-bar"></div></div>
+      <div id="boot-status">正在解析离线地牢资源…</div>
+    </div>
     <div id="root"></div>
+    <script>window.__EMBEDDED_ASSETS__=${assetsJson};</script>
+    <script>(function(){var b=document.getElementById('boot-bar'),s=document.getElementById('boot-status');if(b)b.style.width='55%';if(s)s.textContent='正在初始化 3D 渲染引擎…';})();</script>
     <script type="module">${jsCode}</script>
   </body>
 </html>
