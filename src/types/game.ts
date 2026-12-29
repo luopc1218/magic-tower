@@ -161,6 +161,10 @@ export interface GameFlags {
   b2fThiefDone?: boolean;
   b3fElderDone?: boolean;
   b5fPrincessDone?: boolean;
+  b1fEntered?: boolean;
+  b1fElderMet?: boolean;
+  b1fBuyerMet?: boolean;
+  b1fSellerMet?: boolean;
   playSeconds?: number;
   visitedFloors: number[];
   maxFloorReached: number;

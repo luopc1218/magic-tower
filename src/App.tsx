@@ -780,17 +780,12 @@ export default function App() {
 
         if (npcType === 'princess') {
           if (fl === 30) {
-            // B4F 真正公主：完成地下隐藏线，保留全部神装继续探索
-            const next = deepCloneSnapshot(prev);
-            next.flags.basementCleared = true;
-            if (next.floors[30]?.[1]?.[5]?.kind === 'npc') {
-              next.floors[30][1][5] = { kind: 'floor' };
-            }
-            sound.bossVictory();
-            spawnFloat(nx, ny, '真公主已获救！', '#fde047');
-            setToast('已救出真正的公主！');
-            setGame(next);
-            saveAutoSnapshot(next);
+            // B4F 真正公主：长对话揭示真相并提示塔顶封印铁门异动
+            setDialogue({
+              lines: V112_DIALOGUES.b4f_princess_rescue,
+              currentIndex: 0,
+              onCompleteAction: 'b4f_princess_rescued',
+            });
             return false;
           }
           if (fl === 18 && prev.flags.shadowDefeated) {
@@ -825,8 +820,18 @@ export default function App() {
             });
           } else if (fl === 5) {
             setActiveShop('exp_elder_5f');
-          } else if (fl === 13 || fl === 27) {
+          } else if (fl === 13) {
             setActiveShop('exp_elder_13f');
+          } else if (fl === 27) {
+            if (!prev.flags.b1fElderMet) {
+              setDialogue({
+                lines: V112_DIALOGUES.b1f_elder_intro,
+                currentIndex: 0,
+                onCompleteAction: 'b1f_open_elder',
+              });
+            } else {
+              setActiveShop('exp_elder_13f');
+            }
           } else if (fl === 15) {
             if (!prev.flags.elder15Bought) setActiveShop('elder_15f_sword');
             else setToast('15F 神秘老人已将圣光剑交给你');
@@ -846,11 +851,27 @@ export default function App() {
         }
 
         if (npcType === 'merchant_buy') {
+          if (fl === 27 && !prev.flags.b1fBuyerMet) {
+            setDialogue({
+              lines: V112_DIALOGUES.b1f_merchant_buy_intro,
+              currentIndex: 0,
+              onCompleteAction: 'b1f_open_buyer',
+            });
+            return false;
+          }
           sound.uiConfirm();
           setActiveShop('key_buyer_5f');
           return false;
         }
         if (npcType === 'merchant_sell') {
+          if (fl === 27 && !prev.flags.b1fSellerMet) {
+            setDialogue({
+              lines: V112_DIALOGUES.b1f_merchant_sell_intro,
+              currentIndex: 0,
+              onCompleteAction: 'b1f_open_seller',
+            });
+            return false;
+          }
           sound.uiConfirm();
           setActiveShop('key_seller_12f');
           return false;
@@ -1138,24 +1159,24 @@ export default function App() {
             spawnFloat(nx, ny, '获得心之灵杖！', '#f472b6');
             break;
           case 'gem_abyss_red':
-            next.hero.atk += 350;
+            next.hero.atk += 100;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊血晶 攻+350', '#f87171');
+            spawnFloat(nx, ny, '深渊血晶 攻+100', '#f87171');
             break;
           case 'gem_abyss_blue':
-            next.hero.def += 350;
+            next.hero.def += 100;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊寒晶 防+350', '#60a5fa');
+            spawnFloat(nx, ny, '深渊寒晶 防+100', '#60a5fa');
             break;
           case 'potion_abyss':
-            next.hero.hp += 60000;
+            next.hero.hp += 15000;
             sound.drinkPotion();
-            spawnFloat(nx, ny, '圣魂灵液 血+60000', '#34d399');
+            spawnFloat(nx, ny, '圣魂灵液 血+15000', '#34d399');
             break;
           case 'abyss_chest_gold':
-            next.hero.gold += 5000;
+            next.hero.gold += 1200;
             sound.pickupKey();
-            spawnFloat(nx, ny, '王室秘宝匣 金+5000', '#facc15');
+            spawnFloat(nx, ny, '王室秘宝匣 金+1200', '#facc15');
             break;
           case 'abyss_keyring':
             next.hero.keys.yellow += 3;
@@ -1166,24 +1187,24 @@ export default function App() {
             break;
           case 'abyss_chalice':
             next.hero.hp *= 2;
-            next.hero.atk += 200;
-            next.hero.def += 200;
+            next.hero.atk += 100;
+            next.hero.def += 100;
             sound.levelUp();
-            spawnFloat(nx, ny, '永生圣杯 血×2 攻防+200', '#fde047');
+            spawnFloat(nx, ny, '永生圣杯 血×2 攻防+100', '#fde047');
             break;
           case 'sword_godslayer':
-            next.hero.atk += 1600;
+            next.hero.atk += 550;
             next.hero.weaponTier = 5;
-            next.hero.weaponName = '弑神圣剑 (+1600)';
+            next.hero.weaponName = '弑神圣剑 (+550)';
             sound.equip();
-            spawnFloat(nx, ny, '弑神圣剑 攻+1600', '#fbbf24');
+            spawnFloat(nx, ny, '弑神圣剑 攻+550', '#fbbf24');
             break;
           case 'shield_eternal':
-            next.hero.def += 1600;
+            next.hero.def += 550;
             next.hero.shieldTier = 5;
-            next.hero.shieldName = '永恒星盾 (+1600)';
+            next.hero.shieldName = '永恒星盾 (+550)';
             sound.equip();
-            spawnFloat(nx, ny, '永恒星盾 防+1600', '#e879f9');
+            spawnFloat(nx, ny, '永恒星盾 防+550', '#e879f9');
             break;
         }
 
@@ -1253,6 +1274,11 @@ export default function App() {
           next.floors[20][7][5] = { kind: 'stairs_up' };
         }
 
+        const shouldTriggerB1fEnter = targetFloor === 27 && !next.flags.b1fEntered;
+        if (shouldTriggerB1fEnter) {
+          next.flags.b1fEntered = true;
+        }
+
         // 切层瞬间清空持续按键栈并播放黑屏过渡
         heldKeysRef.current = [];
         sound.stairs();
@@ -1262,6 +1288,12 @@ export default function App() {
           saveAutoSnapshot(next);
           setToast(`抵达 ${floorDef.name} · ${floorDef.subtitle}`);
           setGame(next);
+          if (shouldTriggerB1fEnter) {
+            setDialogue({
+              lines: V112_DIALOGUES.b1f_enter,
+              currentIndex: 0,
+            });
+          }
         });
         return false;
       }
@@ -1440,6 +1472,31 @@ export default function App() {
       if (next.floors[29]?.[4]?.[7]) next.floors[29][4][7] = { kind: 'floor' };
       sound.secret();
       setToast('小偷凿开了左右两扇封墙，【王之宝库】已彻底开启！');
+    } else if (action === 'b1f_open_elder') {
+      next.flags.b1fElderMet = true;
+      setGame(next);
+      setActiveShop('exp_elder_13f');
+      return;
+    } else if (action === 'b1f_open_buyer') {
+      next.flags.b1fBuyerMet = true;
+      setGame(next);
+      setActiveShop('key_buyer_5f');
+      return;
+    } else if (action === 'b1f_open_seller') {
+      next.flags.b1fSellerMet = true;
+      setGame(next);
+      setActiveShop('key_seller_12f');
+      return;
+    } else if (action === 'b4f_princess_rescued') {
+      next.flags.basementCleared = true;
+      if (next.floors[30]?.[1]?.[5]?.kind === 'npc') {
+        next.floors[30][1][5] = { kind: 'floor' };
+      }
+      sound.bossVictory();
+      sound.secret();
+      spawnFloat(5, 1, '真公主已获救！', '#fde047');
+      setToast('真公主已获救！塔顶深处传来古老铁门震颤的回响……');
+      saveAutoSnapshot(next);
     } else if (action === 'enter_26f') {
       next.currentFloor = 26;
       next.hero.x = 5;

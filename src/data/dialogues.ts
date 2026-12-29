@@ -193,4 +193,36 @@ export const V112_DIALOGUES: Record<string, DialogueLine[]> = {
   b2f_thief_repeat: [
     { speaker: '小偷', sprite: 'thief', text: '左右两边的【王之宝库】封墙我都替你凿开了，里面的神装随便拿，剩下的路就靠你自己啦！' },
   ],
+
+  // ===== B1F 勇者营地：黑暗之魂式克制残火对话 =====
+  b1f_enter: [
+    { speaker: '勇者', sprite: 'hero', text: '……空气中弥漫着灰烬与铁锈的气息。塔底的暗处，竟还燃着未熄的残火。' },
+    { speaker: '神秘老人', sprite: 'elder', text: '……呵。又一个拒绝被虚假凯旋蒙蔽的迷途者吗。既已坠入塔底，便先在余烬旁歇息吧。' },
+  ],
+
+  b1f_elder_intro: [
+    { speaker: '神秘老人', sprite: 'elder', text: '上面的塔楼是为英雄准备的舞台，而这片地底，只收容不肯闭眼的亡魂。' },
+    { speaker: '神秘老人', sprite: 'elder', text: '把你从尸骸上夺来的残余经验交给我吧……只要灵魂尚未彻底空洞，力量便仍有价码。……呵呵。' },
+  ],
+
+  b1f_merchant_buy_intro: [
+    { speaker: '神秘商人', sprite: 'merchant', text: '哦呀，还有活人带着金币往下走？……真稀奇，我还以为只剩我在这黑洞里数铜板呢。' },
+    { speaker: '神秘商人', sprite: 'merchant', text: '地下的每一扇锁门后都藏着前人的遗物。缺钥匙尽管开口——反正死人可花不掉金币，嘿嘿嘿……' },
+  ],
+
+  b1f_merchant_sell_intro: [
+    { speaker: '神秘商人', sprite: 'merchant', text: '嘘……你听见下面铁链拖地的声音了吗？那都是从前紧握着钥匙、却再也没能走上来的勇者。' },
+    { speaker: '神秘商人', sprite: 'merchant', text: '若有多余的钥匙，不妨折成金币去祭坛换点活命的本钱。在这里，多一分气力，便多一分不变成游魂的指望。' },
+  ],
+
+  // ===== B4F 救出真公主：真相揭示长对话 + 引导前往塔顶封印之门 =====
+  b4f_princess_rescue: [
+    { speaker: '公主', sprite: 'princess', text: '……剑锋停下了。那具不知疲倦挥舞了百年的躯壳……终于得以安息了吗？' },
+    { speaker: '勇者', sprite: 'hero', text: '公主殿下……你才是真正的公主。那第 18 层高台上的究竟是……？' },
+    { speaker: '公主', sprite: 'princess', text: '一具用微光与幻梦编织的空壳罢了。魔塔真正的主人设下那场温柔的谎言，只为让攀登至此的勇者放下刀剑、微笑着接受虚假的凯旋。' },
+    { speaker: '公主', sprite: 'princess', text: '而每一个牵起她手离开的人，灵魂都会在踏出高塔的瞬间被抽干，沦为这片地底尸窖中徘徊的傀儡。方才倒在你剑下的……正是百年前第一位踏入魔塔、却在终点动摇的「最初之勇者」。' },
+    { speaker: '公主', sprite: 'princess', text: '我被他最后的执念囚禁于此，眼睁睁看着一代又一代勇者坠入轮回……直到你的剑斩断了这场漫长的梦魇。' },
+    { speaker: '勇者', sprite: 'hero', text: '……等等！整座高塔都在剧烈震颤——！' },
+    { speaker: '公主', sprite: 'princess', text: '最初之勇者的枷锁已经碎裂，魔塔最顶层的古老铁门……正在剧烈松动与回响。真正的灾厄仍在高塔之巅沉睡。去吧，勇者——带着历经深渊淬炼的力量，重返塔顶，亲手推开那扇最后的封印之门！' },
+  ],
 };

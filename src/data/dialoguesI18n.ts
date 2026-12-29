@@ -139,6 +139,31 @@ const EN_DIALOGUES: Record<string, DialogueLine[]> = {
   b2f_thief_repeat: [
     { speaker: 'Thief', sprite: 'thief', text: 'I already smashed open both walls of the [King’s Treasury]. Take whatever relics you need—the rest is up to you!' },
   ],
+  b1f_enter: [
+    { speaker: 'Hero', sprite: 'hero', text: '…The air reeks of ash and rusted iron. Even down here beneath the spire, a faint ember still refuses to die.' },
+    { speaker: 'Mysterious Elder', sprite: 'elder', text: '…Heh. Another stray who turned away from a hollow triumph? Since you have fallen this far, rest beside the dying coals.' },
+  ],
+  b1f_elder_intro: [
+    { speaker: 'Mysterious Elder', sprite: 'elder', text: 'The spire above is a stage built for heroes. This pit below keeps only the souls that refuse to close their eyes.' },
+    { speaker: 'Mysterious Elder', sprite: 'elder', text: 'Bring me the stray experience torn from those husks… So long as your soul has not gone hollow, strength still has its price. …Heh heh.' },
+  ],
+  b1f_merchant_buy_intro: [
+    { speaker: 'Mysterious Merchant', sprite: 'merchant', text: 'Well, well… still breathing, and carrying gold into the dark? Rare sight. Thought I was the last fool counting coins down here.' },
+    { speaker: 'Mysterious Merchant', sprite: 'merchant', text: 'Every locked door below hides the leavings of those who came before. Need keys, just ask—the dead have no use for coin. Hee hee…' },
+  ],
+  b1f_merchant_sell_intro: [
+    { speaker: 'Mysterious Merchant', sprite: 'merchant', text: 'Shh… Hear those chains dragging in the dark below? Every one of them clutched their keys tight, and never climbed back out.' },
+    { speaker: 'Mysterious Merchant', sprite: 'merchant', text: 'Trade your spare keys for gold and offer it at the altar. Down here, a sliver more strength is all that keeps you from going hollow.' },
+  ],
+  b4f_princess_rescue: [
+    { speaker: 'Princess', sprite: 'princess', text: '…The blade has finally stilled. That tireless husk that swung for a hundred years… may at last know rest.' },
+    { speaker: 'Hero', sprite: 'hero', text: 'Princess… You are the true Princess. Then the one waiting on the 18th floor was…?' },
+    { speaker: 'Princess', sprite: 'princess', text: 'A hollow phantom woven of soft light and illusion. The true master of this spire crafted that gentle lie so climbing heroes would lay down their steel and smile at a false victory.' },
+    { speaker: 'Princess', sprite: 'princess', text: 'Every hero who took her hand had their soul drained the instant they left the tower, their shells cast down into this crypt. The nightmare you just slew… was the First Hero who faltered at the summit a century ago.' },
+    { speaker: 'Princess', sprite: 'princess', text: 'Bound by his lingering obsession, I could only watch hero after hero fall into the cycle… until your blade severed this endless nightmare.' },
+    { speaker: 'Hero', sprite: 'hero', text: '…Wait! The entire tower is trembling violently—!' },
+    { speaker: 'Princess', sprite: 'princess', text: 'With the First Hero’s shackles broken, the ancient iron gate near the very top of the spire is stirring and groaning open. The true calamity still slumbers at the summit. Go, Hero—bear the strength forged in this abyss back to the top, and unseal that final gate!' },
+  ],
 };
 
 const JA_DIALOGUES: Record<string, DialogueLine[]> = {
@@ -276,6 +301,31 @@ const JA_DIALOGUES: Record<string, DialogueLine[]> = {
   ],
   b2f_thief_repeat: [
     { speaker: '盗賊', sprite: 'thief', text: '左右の【王の宝庫】の壁はもうぶち抜いておいたぜ！ 中の神装は好きに持っていって、残りは頼んだぞ！' },
+  ],
+  b1f_enter: [
+    { speaker: '勇者', sprite: 'hero', text: '……灰と錆びた鉄の匂いが漂っている。塔の底の闇に、まだ消えぬ残り火が灯っているとは。' },
+    { speaker: '謎の老人', sprite: 'elder', text: '……ふっ。偽りの凱旋を拒んだ迷い人が、また一人か。ここまで堕ちたのだ、まずは残り火の傍で息を整えるがいい。' },
+  ],
+  b1f_elder_intro: [
+    { speaker: '謎の老人', sprite: 'elder', text: '上の塔は英雄のための舞台。だがこの地下は、目を閉じられぬ亡者だけを収める場所だ。' },
+    { speaker: '謎の老人', sprite: 'elder', text: '屍から奪った経験の残滓を寄越すがいい……魂が完全に亡者へ堕ちぬうちは、力にはまだ値がつく。……くくく。' },
+  ],
+  b1f_merchant_buy_intro: [
+    { speaker: '謎の商人', sprite: 'merchant', text: 'おや、まだ息があって金貨まで持って降りてくるとはね……珍しい。この暗闇で小銭を数えるのは俺だけかと思ってたよ。' },
+    { speaker: '謎の商人', sprite: 'merchant', text: '下の閉ざされた扉の向こうには先人たちの遺品が眠ってる。鍵が要るなら声な——どうせ死人は金を使えないんだ、ひひひ……' },
+  ],
+  b1f_merchant_sell_intro: [
+    { speaker: '謎の商人', sprite: 'merchant', text: 'しっ……下で鎖を引きずる音が聞こえるかい？ あれは昔、鍵を握りしめたまま二度と戻れなかった勇者たちさ。' },
+    { speaker: '謎の商人', sprite: 'merchant', text: '余った鍵があるなら金に換えて祭壇に捧げな。ここでは、ほんの少しの力こそが亡者にならぬ唯一の頼みだ。' },
+  ],
+  b4f_princess_rescue: [
+    { speaker: '姫', sprite: 'princess', text: '……剣が止みましたね。百年ものあいだ休むことなく刃を振るい続けたあの骸も……ようやく安らかに眠れるのですね。' },
+    { speaker: '勇者', sprite: 'hero', text: '姫様……あなたが本当の姫様だったのか。では、18階にいたあの姫は一体……？' },
+    { speaker: '姫', sprite: 'princess', text: '淡い光と幻想で編まれた虚ろな傀儡にすぎません。塔の真の主は、頂へ迫る勇者に剣を置かせ、偽りの勝利に酔わせるため、あの優しい嘘を用意したのです。' },
+    { speaker: '姫', sprite: 'princess', text: '彼女の手を取って塔を去ろうとした者は皆、その瞬間に魂を吸い尽くされ、この地下屍窖を彷徨う傀儡へと落とされました。先ほどあなたの剣に倒れた者こそ……百年前、最初にこの塔へ挑み、終点で揺らいだ『始まりの勇者』なのです。' },
+    { speaker: '姫', sprite: 'princess', text: '私は彼の残した執念に囚われ、幾人もの勇者が輪廻へ沈むのを見続けるしかありませんでした……あなたの刃が、この永い悪夢を断ち切るまでは。' },
+    { speaker: '勇者', sprite: 'hero', text: '……待て！ 塔全体が激しく震えている——！' },
+    { speaker: '姫', sprite: 'princess', text: '始まりの勇者の枷が砕けたことで、塔の最上層にある古の鉄扉が……激しく揺れ、響き始めています。真の災厄はいまも塔の頂に眠ったまま。さあ、勇者よ——深淵で鍛え上げたその力を携えて塔頂へ戻り、最後の封印の扉をその手で開いてください！' },
   ],
 };
 
