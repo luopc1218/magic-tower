@@ -12,6 +12,14 @@ import { getEffectiveMonster } from '../data/monsters';
 import { calculateCombat } from '../engine/combat';
 import { spriteUrl } from '../engine/spriteLoader';
 import { sound } from '../engine/sound';
+import {
+  getMonsterName,
+  SHOP_OPT_I18N,
+  SHOP_TITLE_I18N,
+  tr,
+  UI,
+  useLang,
+} from '../engine/i18n';
 
 /* ================= 怪物图鉴（支持键盘 L / Esc 及点击遮罩 / × 关闭） ================= */
 export const BestiaryModal: React.FC<{
@@ -21,6 +29,7 @@ export const BestiaryModal: React.FC<{
   monsterFlags?: { boss16Defeated?: boolean; boss19Defeated?: boolean };
   onClose: () => void;
 }> = ({ grid, hero, floor, monsterFlags, onClose }) => {
+  const lang = useLang();
   const uniqueIds = Array.from(
     new Set(
       grid
@@ -44,30 +53,30 @@ export const BestiaryModal: React.FC<{
     <div className="modal-backdrop" onClick={closeWithSfx}>
       <div className="modal-card wide" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>圣光徽 · {floor >= 27 ? `B${floor - 26}F` : `${floor}F`}</h3>
+          <h3>{tr(UI.bestiaryTitle, lang)} · {floor >= 27 ? `B${floor - 26}F` : `${floor}F`}</h3>
           <div className="modal-header-right">
-            <span className="kbd-hint pc-only">L / Esc 关闭</span>
-            <button type="button" className="modal-close-btn" onClick={closeWithSfx} aria-label="关闭">
+            <span className="kbd-hint pc-only">{tr(UI.bestiaryPcHint, lang)}</span>
+            <button type="button" className="modal-close-btn" onClick={closeWithSfx} aria-label="Close">
               <X size={15} />
             </button>
           </div>
         </div>
 
         {list.length === 0 ? (
-          <div className="empty-state">本层已无存活魔物</div>
+          <div className="empty-state">{tr(UI.noMonsters, lang)}</div>
         ) : (
           <div className="bestiary-table-wrap">
             <table className="bestiary-table">
               <thead>
                 <tr>
-                  <th>魔物</th>
-                  <th>生命</th>
-                  <th>攻击</th>
-                  <th>防御</th>
-                  <th>金/经</th>
-                  <th>战损</th>
-                  <th>攻击临界</th>
-                  <th>无伤需防</th>
+                  <th>{tr(UI.thMonster, lang)}</th>
+                  <th>{tr(UI.hp, lang)}</th>
+                  <th>{tr(UI.atkFull, lang)}</th>
+                  <th>{tr(UI.defFull, lang)}</th>
+                  <th>{tr(UI.thGoldExp, lang)}</th>
+                  <th>{tr(UI.thDmg, lang)}</th>
+                  <th>{tr(UI.thCrit, lang)}</th>
+                  <th>{tr(UI.thZeroDef, lang)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -80,12 +89,13 @@ export const BestiaryModal: React.FC<{
                       : prev.damage < hero.hp * 0.2
                         ? 'dmg-low'
                         : 'dmg-high';
+                  const mName = getMonsterName(m.id, m.name, lang);
                   return (
                     <tr key={m.id}>
                       <td className="m-name">
                         <div className="m-name-cell">
-                          <img src={spriteUrl(m.spriteKey)} alt={m.name} className="bestiary-icon" />
-                          <span>{m.name}</span>
+                          <img src={spriteUrl(m.spriteKey)} alt={mName} className="bestiary-icon" />
+                          <span>{mName}</span>
                           {m.tier === 4 && <span className="boss-tag">BOSS</span>}
                         </div>
                       </td>
@@ -96,15 +106,15 @@ export const BestiaryModal: React.FC<{
                         {m.gold} / {m.exp}
                       </td>
                       <td className={dmgClass}>
-                        {prev.damage === Infinity ? '无法破防' : prev.damage}
+                        {prev.damage === Infinity ? tr(UI.cannotPierce, lang) : prev.damage}
                       </td>
                       <td className="crit-cell">
                         {prev.damage === Infinity && prev.nextCritAtkNeeded ? (
-                          <span className="crit-break">攻 +{prev.nextCritAtkNeeded} 破防</span>
+                          <span className="crit-break">{tr(UI.atk, lang)} +{prev.nextCritAtkNeeded} {tr(UI.pierceNeed, lang)}</span>
                         ) : prev.nextCritAtkNeeded ? (
                           <span>
-                            攻 <strong>+{prev.nextCritAtkNeeded}</strong>{' '}
-                            <span className="crit-save">(省 {prev.nextCritDmgSaved})</span>
+                            {tr(UI.atk, lang)} <strong>+{prev.nextCritAtkNeeded}</strong>{' '}
+                            <span className="crit-save">({tr(UI.saveHp, lang)} {prev.nextCritDmgSaved})</span>
                           </span>
                         ) : (
                           <span className="muted-txt">-</span>
@@ -136,6 +146,7 @@ export const ShopModal: React.FC<{
   onBuy: (action: string) => void;
   onClose: () => void;
 }> = ({ shopType, hero, onBuy, onClose }) => {
+  const lang = useLang();
   const configs: Record<
     ShopType,
     {
@@ -254,19 +265,19 @@ export const ShopModal: React.FC<{
     <div className="modal-backdrop" onClick={closeShop}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>{cfg.title}</h3>
+          <h3>{SHOP_TITLE_I18N[shopType]?.[lang] ?? cfg.title}</h3>
           <div className="modal-header-right">
-            <span className="kbd-hint pc-only">↑↓ 选择 · Enter 购买 · Esc 离开</span>
-            <button type="button" className="modal-close-btn" onClick={closeShop} aria-label="离开商店">
+            <span className="kbd-hint pc-only">{tr(UI.shopPcHint, lang)}</span>
+            <button type="button" className="modal-close-btn" onClick={closeShop} aria-label="Close">
               <X size={15} />
             </button>
           </div>
         </div>
 
         <div className="shop-wallet">
-          <span>金币：<strong>{hero.gold}</strong></span>
-          <span>经验：<strong>{hero.exp}</strong></span>
-          <span>钥匙：{hero.keys.yellow} / {hero.keys.blue} / {hero.keys.red}</span>
+          <span>{tr(UI.goldFull, lang)}: <strong>{hero.gold}</strong></span>
+          <span>{tr(UI.expFull, lang)}: <strong>{hero.exp}</strong></span>
+          <span>{tr(UI.keys, lang)}: {hero.keys.yellow} / {hero.keys.blue} / {hero.keys.red}</span>
         </div>
 
         <div className="shop-options">
@@ -281,13 +292,13 @@ export const ShopModal: React.FC<{
                 onBuy(opt.id);
               }}
             >
-              <span>{opt.label}</span>
-              <span className="shop-cost">{opt.costText}</span>
+              <span>{SHOP_OPT_I18N[opt.id]?.label[lang] ?? opt.label}</span>
+              <span className="shop-cost">{SHOP_OPT_I18N[opt.id]?.cost[lang] ?? opt.costText}</span>
             </button>
           ))}
         </div>
 
-        <div className="modal-footer-hint mobile-only">点击商品购买 · 点击右上角 × 离开</div>
+        <div className="modal-footer-hint mobile-only">{tr(UI.shopMobHint, lang)}</div>
       </div>
     </div>
   );
@@ -300,6 +311,7 @@ export const FloorJumpModal: React.FC<{
   onJump: (floor: number) => void;
   onClose: () => void;
 }> = ({ visitedFloors, currentFloor, onJump, onClose }) => {
+  const lang = useLang();
   const sorted = [...visitedFloors].sort((a, b) => a - b);
   const [idx, setIdx] = useState(() => Math.max(0, sorted.indexOf(currentFloor)));
 
@@ -347,10 +359,10 @@ export const FloorJumpModal: React.FC<{
     <div className="modal-backdrop" onClick={closeFlyer}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>风之罗盘 · 楼层传送</h3>
+          <h3>{tr(UI.flyerTitle, lang)}</h3>
           <div className="modal-header-right">
-            <span className="kbd-hint pc-only">方向键 / 点击选层 · Esc 关</span>
-            <button type="button" className="modal-close-btn" onClick={closeFlyer} aria-label="关闭">
+            <span className="kbd-hint pc-only">{tr(UI.flyerPcHint, lang)}</span>
+            <button type="button" className="modal-close-btn" onClick={closeFlyer} aria-label="Close">
               <X size={15} />
             </button>
           </div>
@@ -386,6 +398,7 @@ export const SaveLoadModal: React.FC<{
   onLoad: (slot: number) => void;
   onClose: () => void;
 }> = ({ slots, allowSave = true, onSave, onLoad, onClose }) => {
+  const lang = useLang();
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
@@ -425,12 +438,12 @@ export const SaveLoadModal: React.FC<{
     <div className="modal-backdrop" onClick={closeSave}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>{allowSave ? '存档 / 读档' : '读取存档'}</h3>
+          <h3>{allowSave ? tr(UI.saveLoadTitle, lang) : tr(UI.loadOnlyTitle, lang)}</h3>
           <div className="modal-header-right">
             <span className="kbd-hint pc-only">
-              {allowSave ? 'Enter 存入 · R 读取 · Esc 关' : '点击或 Enter 读取 · Esc 关'}
+              {allowSave ? tr(UI.savePcHint, lang) : tr(UI.loadPcHint, lang)}
             </span>
-            <button type="button" className="modal-close-btn" onClick={closeSave} aria-label="关闭">
+            <button type="button" className="modal-close-btn" onClick={closeSave} aria-label="Close">
               <X size={15} />
             </button>
           </div>
@@ -448,14 +461,14 @@ export const SaveLoadModal: React.FC<{
               }}
             >
               <div className="save-info">
-                <div className="save-slot-title">存档 #{i + 1}</div>
+                <div className="save-slot-title">{tr(UI.slotLabel, lang)} #{i + 1}</div>
                 {meta ? (
                   <div className="save-meta">
                     {meta.floor >= 27 ? `B${meta.floor - 26}F` : `${meta.floor}F`} · Lv.{meta.level} · HP {meta.hp} · {meta.atk}/{meta.def}
                     <span className="save-time">{meta.savedAt}</span>
                   </div>
                 ) : (
-                  <div className="save-empty">空白</div>
+                  <div className="save-empty">{tr(UI.emptySlot, lang)}</div>
                 )}
               </div>
               <div className="save-row-actions">
@@ -468,7 +481,7 @@ export const SaveLoadModal: React.FC<{
                       onSave(i + 1);
                     }}
                   >
-                    存档
+                    {tr(UI.btnSave, lang)}
                   </button>
                 )}
                 {meta && (
@@ -480,7 +493,7 @@ export const SaveLoadModal: React.FC<{
                       onLoad(i + 1);
                     }}
                   >
-                    读取
+                    {tr(UI.btnLoad, lang)}
                   </button>
                 )}
               </div>
@@ -497,6 +510,7 @@ export const DialogueBox: React.FC<{
   dialogue: DialogueState;
   onAdvance?: () => void;
 }> = ({ dialogue, onAdvance }) => {
+  const lang = useLang();
   const isLast = dialogue.currentIndex >= dialogue.lines.length - 1;
   const currentLine = dialogue.lines[dialogue.currentIndex];
   const portraitMap: Record<DialogueState['lines'][number]['sprite'], string> = {
@@ -528,8 +542,8 @@ export const DialogueBox: React.FC<{
             {dialogue.currentIndex + 1} / {dialogue.lines.length}
           </span>
           <span className="dialogue-next">
-            <span className="pc-only">{isLast ? 'Space / Enter 继续' : 'Space / Enter 下一句'}</span>
-            <span className="mobile-only">{isLast ? '点击继续' : '点击下一句'}</span>{' '}
+            <span className="pc-only">{isLast ? tr(UI.dlgPcLast, lang) : tr(UI.dlgPcNext, lang)}</span>
+            <span className="mobile-only">{isLast ? tr(UI.dlgMobLast, lang) : tr(UI.dlgMobNext, lang)}</span>{' '}
             <ArrowRight size={14} />
           </span>
         </div>
@@ -557,6 +571,7 @@ export const VictoryModal: React.FC<{
   onContinue: () => void;
   onRestart: () => void;
 }> = ({ hero, steps, monstersDefeated, playSeconds, endingType, onContinue, onRestart }) => {
+  const lang = useLang();
   const isSecret = endingType === 'secret';
   const isTrue = endingType === 'true';
   const bonus = isSecret ? 50000 : isTrue ? 20000 : 0;
@@ -586,74 +601,72 @@ export const VictoryModal: React.FC<{
       >
         <div className={`victory-badge ${endingType}`}>
           {isSecret
-            ? 'SECRET ENDING · 真公主归来'
+            ? tr(UI.badgeSecret, lang)
             : isTrue
-              ? 'TRUE ENDING · 屠龙传说'
-              : 'NORMAL ENDING · 斩灭血影'}
+              ? tr(UI.badgeTrue, lang)
+              : tr(UI.badgeNormal, lang)}
         </div>
         <div className="victory-icon">
           <Trophy size={42} />
         </div>
         <h2>
           {isSecret
-            ? '隐藏真结局 · 跨越尸骸的黎明'
+            ? tr(UI.titleSecret, lang)
             : isTrue
-              ? '真结局 · 屠龙凯旋'
-              : '普通结局 · 黎明初现'}
+              ? tr(UI.titleTrue, lang)
+              : tr(UI.titleNormal, lang)}
         </h2>
         <p className="victory-epilogue">
           {isSecret
-            ? '你穿过历代陨落勇者的尸窖，开启王之宝库，在地下最深处斩碎了「最初的勇者之梦魇」，亲手救出了真正的王国公主。'
+            ? tr(UI.epilogueSecret, lang)
             : isTrue
-              ? '你以三灵杖破除太古封印、亲手斩落深渊魔龙，回到第 18 层接出公主离开魔塔。然而在你转身牵起她手的那一刻，魔塔最底层似乎仍隐藏着未被发现的真相……'
-              : '你斩灭了最终圣域中的深渊血影，护送公主平安逃离魔塔、重返王都。王国恢复了往日的宁静，但高塔深处仍隐约回荡着未竟的宿命……'}
+              ? tr(UI.epilogueTrue, lang)
+              : tr(UI.epilogueNormal, lang)}
         </p>
 
         {!isSecret && (
           <div className="victory-true-hint">
-            {isTrue
-              ? '隐藏里结局线索：击败 26F 魔龙后，先不急着去 18F 找公主，试着回到 0F 最初的出生格看看……'
-              : '真结局线索：集齐【冰 / 炎 / 心】三支灵杖后前往 24F 破开机关铁门，可唤醒隐藏终极 Boss【魔龙】并解锁更深层的结局。'}
+            {isTrue ? tr(UI.hintSecret, lang) : tr(UI.hintTrue, lang)}
           </div>
         )}
 
         <div className="victory-stats">
           <div>
-            <span>评级</span>
+            <span>{tr(UI.statRank, lang)}</span>
             <strong className="rank-badge">{rank}</strong>
           </div>
           <div>
-            <span>生命</span>
+            <span>{tr(UI.hp, lang)}</span>
             <strong>{hero.hp}</strong>
           </div>
           <div>
-            <span>攻 / 防</span>
+            <span>{tr(UI.atk, lang)} / {tr(UI.def, lang)}</span>
             <strong>
               {hero.atk} / {hero.def}
             </strong>
           </div>
           <div>
-            <span>讨伐</span>
+            <span>{tr(UI.statDefeated, lang)}</span>
             <strong>{monstersDefeated}</strong>
           </div>
           <div>
-            <span>步数 / 用时</span>
+            <span>{tr(UI.statStepsTime, lang)}</span>
             <strong>
               {steps} · {formatDuration(playSeconds)}
             </strong>
           </div>
           <div>
-            <span>评分</span>
+            <span>{tr(UI.statScore, lang)}</span>
             <strong>{score}</strong>
           </div>
         </div>
 
         <div className="victory-actions">
           <button type="button" className="victory-btn primary" onClick={onRestart}>
-            重新挑战<span className="pc-only"> (Enter)</span>
+            {tr(UI.btnRestart, lang)}<span className="pc-only"> (Enter)</span>
           </button>
           <button type="button" className="victory-btn" onClick={onContinue}>
-            继续探索<span className="pc-only"> (Esc)</span>
+            {tr(UI.btnContinueExplore, lang)}<span className="pc-only"> (Esc)</span>
           </button>
         </div>
       </div>

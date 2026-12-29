@@ -3,6 +3,7 @@ import { Swords, Zap } from 'lucide-react';
 import { MonsterDef } from '../types/game';
 import { sound } from '../engine/sound';
 import { spriteUrl } from '../engine/spriteLoader';
+import { getMonsterName, tr, UI, useLang } from '../engine/i18n';
 
 export interface ActiveBattle {
   monster: MonsterDef;
@@ -46,6 +47,7 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
   fastMode,
   onComplete,
 }) => {
+  const lang = useLang();
   const [heroHp, setHeroHp] = useState(battle.heroStartHp);
   const [monsterHp, setMonsterHp] = useState(battle.monster.hp);
   const [round, setRound] = useState(1);
@@ -258,12 +260,12 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
           <span className="battle-title">
             {holdingSpace ? (
               <span className="speed-pill">
-                <Zap size={11} /> 4× 加速中
+                <Zap size={11} /> {tr(UI.speed4x, lang)}
               </span>
             ) : (
               <span className="battle-space-tip">
-                <span className="pc-only">按住 Space 4×</span>
-                <span className="mobile-only">长按屏幕 4×</span>
+                <span className="pc-only">{tr(UI.battlePcHint, lang)}</span>
+                <span className="mobile-only">{tr(UI.battleMobHint, lang)}</span>
               </span>
             )}
           </span>
@@ -312,7 +314,7 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
                 </span>
               )}
             </div>
-            <div className="fighter-name">勇者</div>
+            <div className="fighter-name">{tr(UI.hero, lang)}</div>
             <div className="hp-bar-track">
               <div className="hp-bar-fill hero" style={{ width: `${heroHpPct}%` }} />
             </div>
@@ -383,7 +385,7 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
               )}
             </div>
             <div className="fighter-name">
-              {battle.monster.name}
+              {getMonsterName(battle.monster.id, battle.monster.name, lang)}
               {battle.monster.tier === 4 && <span className="boss-tag">BOSS</span>}
             </div>
             <div className="hp-bar-track">

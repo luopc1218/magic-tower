@@ -1,19 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { sound } from '../engine/sound';
 import { resolveAssetUrl } from '../engine/spriteLoader';
+import { PROLOGUE_LINES_I18N, tr, UI, useLang } from '../engine/i18n';
 
 interface OpeningPrologueProps {
   onComplete: () => void;
 }
 
-const PROLOGUE_PARAGRAPHS = [
-  '很久很久以前，在被群山与迷雾环绕的王国边境，矗立着一座被诅咒的神秘高塔——魔塔。',
-  '邪恶的魔王率领魔物军团袭击了王都，掳走了美丽的公主，将她囚禁于魔塔深处。',
-  '国王悲痛万分，向全国降下诏令：“无论是谁，只要能闯入魔塔、击败魔王并救回公主，便可迎娶公主，并继承王国的王位。”',
-  '无数英雄踏入高塔，却再也没有人归来。如今，又一位年轻的勇者孤身跨越黑湖石桥，推开了魔塔沉重的铁门……',
-];
-
 export const OpeningPrologue: React.FC<OpeningPrologueProps> = ({ onComplete }) => {
+  const lang = useLang();
+  const paragraphs = PROLOGUE_LINES_I18N[lang];
   const [visibleCount, setVisibleCount] = useState(1);
   const [fadingOut, setFadingOut] = useState(false);
 
@@ -28,13 +24,13 @@ export const OpeningPrologue: React.FC<OpeningPrologueProps> = ({ onComplete }) 
 
   // 每 2.4 秒自动浮现下一段经典前情提要
   useEffect(() => {
-    if (visibleCount >= PROLOGUE_PARAGRAPHS.length) return;
+    if (visibleCount >= paragraphs.length) return;
     const id = window.setTimeout(() => {
       sound.dialogue();
-      setVisibleCount((c) => Math.min(PROLOGUE_PARAGRAPHS.length, c + 1));
+      setVisibleCount((c) => Math.min(paragraphs.length, c + 1));
     }, 2400);
     return () => window.clearTimeout(id);
-  }, [visibleCount]);
+  }, [visibleCount, paragraphs.length]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -45,7 +41,7 @@ export const OpeningPrologue: React.FC<OpeningPrologueProps> = ({ onComplete }) 
         finish();
       } else if (k === 'enter' || k === ' ') {
         e.preventDefault();
-        if (visibleCount < PROLOGUE_PARAGRAPHS.length) {
+        if (visibleCount < paragraphs.length) {
           sound.dialogue();
           setVisibleCount((c) => c + 1);
         } else {
@@ -55,15 +51,15 @@ export const OpeningPrologue: React.FC<OpeningPrologueProps> = ({ onComplete }) 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [visibleCount, fadingOut]);
+  }, [visibleCount, fadingOut, paragraphs.length]);
 
-  const allShown = visibleCount >= PROLOGUE_PARAGRAPHS.length;
+  const allShown = visibleCount >= paragraphs.length;
 
   return (
     <div
       className={`prologue-root ${fadingOut ? 'fading-out' : ''}`}
       onClick={() => {
-        if (visibleCount < PROLOGUE_PARAGRAPHS.length) {
+        if (visibleCount < paragraphs.length) {
           sound.dialogue();
           setVisibleCount((c) => c + 1);
         } else {
@@ -78,9 +74,9 @@ export const OpeningPrologue: React.FC<OpeningPrologueProps> = ({ onComplete }) 
       <div className="prologue-vignette" />
 
       <div className="prologue-content">
-        <div className="prologue-kicker">◆ 序 幕 ◆</div>
+        <div className="prologue-kicker">{tr(UI.prologueKicker, lang)}</div>
         <div className="prologue-lines">
-          {PROLOGUE_PARAGRAPHS.map((text, idx) => (
+          {paragraphs.map((text, idx) => (
             <p
               key={idx}
               className={`prologue-line ${idx < visibleCount ? 'shown' : ''}`}
@@ -92,10 +88,10 @@ export const OpeningPrologue: React.FC<OpeningPrologueProps> = ({ onComplete }) 
 
         <div className="prologue-prompt">
           <span className="pc-only">
-            {allShown ? '按 Space / Enter 或点击踏入魔塔' : '按 Space / 点击继续'}
+            {allShown ? tr(UI.prologuePcDone, lang) : tr(UI.prologuePcNext, lang)}
           </span>
           <span className="mobile-only">
-            {allShown ? '点击屏幕踏入魔塔' : '点击屏幕继续'}
+            {allShown ? tr(UI.prologueMobDone, lang) : tr(UI.prologueMobNext, lang)}
           </span>
         </div>
       </div>
@@ -108,7 +104,7 @@ export const OpeningPrologue: React.FC<OpeningPrologueProps> = ({ onComplete }) 
           finish();
         }}
       >
-        跳过<span className="pc-only"> (Esc)</span>
+        {tr(UI.skip, lang)}<span className="pc-only"> (Esc)</span>
       </button>
     </div>
   );

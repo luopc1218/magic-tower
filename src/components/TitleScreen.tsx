@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { sound } from '../engine/sound';
 import { resolveAssetUrl } from '../engine/spriteLoader';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX, Globe } from 'lucide-react';
 import { GameSnapshot } from '../types/game';
 import { GameSettings } from '../engine/settings';
+import { LANGUAGE_LABELS, tr, UI, useLang } from '../engine/i18n';
 
 interface TitleScreenProps {
   autoSave: GameSnapshot | null;
@@ -17,6 +18,7 @@ interface TitleScreenProps {
   onOpenLoad: () => void;
   onOpenSettings: () => void;
   onToggleMute: () => void;
+  onCycleLanguage: () => void;
 }
 
 const EMBERS = Array.from({ length: 22 }, (_, i) => ({
@@ -41,24 +43,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenLoad,
   onOpenSettings,
   onToggleMute,
+  onCycleLanguage,
 }) => {
+  const lang = useLang();
   const options = useMemo(
     () => [
       ...(autoSave
         ? [
             {
               id: 'continue',
-              label: '继续冒险',
+              label: tr(UI.continueAdventure, lang),
               meta: `${autoSave.currentFloor >= 27 ? `B${autoSave.currentFloor - 26}F` : `${autoSave.currentFloor}F`} · Lv.${autoSave.hero.level}`,
               action: onContinue,
             },
           ]
         : []),
-      { id: 'new', label: '开始游戏', meta: '', action: onStartNew },
-      { id: 'load', label: '读取存档', meta: '', action: onOpenLoad },
-      { id: 'settings', label: '设置', meta: '', action: onOpenSettings },
+      { id: 'new', label: tr(UI.startNew, lang), meta: '', action: onStartNew },
+      { id: 'load', label: tr(UI.loadSave, lang), meta: '', action: onOpenLoad },
+      { id: 'settings', label: tr(UI.settings, lang), meta: '', action: onOpenSettings },
     ],
-    [autoSave, onContinue, onStartNew, onOpenLoad, onOpenSettings]
+    [autoSave, lang, onContinue, onStartNew, onOpenLoad, onOpenSettings]
   );
 
   const [selected, setSelected] = useState(0);
@@ -164,19 +168,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         <div className="aaa-press-stage">
           <div className="aaa-logo-block aaa-press-logo">
             <div className="aaa-logo-kicker">TOWER OF THE SORCERER</div>
-            <h1 className="aaa-logo-main">魔 塔</h1>
+            <h1 className="aaa-logo-main">{tr(UI.gameTitle, lang)}</h1>
             <div className="aaa-logo-rule aaa-press-rule">
               <span className="aaa-rule-bar" />
               <span className="aaa-rule-gem">◆</span>
-              <span className="aaa-rule-ver">v1.0 · HD-2D</span>
+              <span className="aaa-rule-ver">{tr(UI.versionBadge, lang)}</span>
               <span className="aaa-rule-gem">◆</span>
               <span className="aaa-rule-bar" />
             </div>
           </div>
 
           <div className="aaa-press-prompt" role="button" tabIndex={0}>
-            <span className="aaa-press-cn pc-only">按任意键或点击屏幕继续</span>
-            <span className="aaa-press-cn mobile-only">点击屏幕继续</span>
+            <span className="aaa-press-cn pc-only">{tr(UI.pressAnyPc, lang)}</span>
+            <span className="aaa-press-cn mobile-only">{tr(UI.pressAnyMobile, lang)}</span>
             <span className="aaa-press-en pc-only">PRESS ANY KEY OR CLICK TO CONTINUE</span>
             <span className="aaa-press-en mobile-only">TAP SCREEN TO CONTINUE</span>
           </div>
@@ -187,16 +191,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <div className="aaa-title-stage aaa-menu-reveal">
             <div className="aaa-logo-block">
               <div className="aaa-logo-kicker">TOWER OF THE SORCERER</div>
-              <h1 className="aaa-logo-main">魔 塔</h1>
+              <h1 className="aaa-logo-main">{tr(UI.gameTitle, lang)}</h1>
               <div className="aaa-logo-rule">
                 <span className="aaa-rule-bar" />
                 <span className="aaa-rule-gem">◆</span>
-                <span className="aaa-rule-ver">v1.0 · HD-2D</span>
+                <span className="aaa-rule-ver">{tr(UI.versionBadge, lang)}</span>
                 <span className="aaa-rule-bar short" />
               </div>
             </div>
 
-            <nav className="aaa-menu" aria-label="主菜单">
+            <nav className="aaa-menu" aria-label="Main Menu">
               {options.map((opt, idx) => {
                 const active = idx === selected;
                 return (
@@ -222,14 +226,27 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </nav>
           </div>
 
-          {/* 左下角极简音频开关 */}
-          <button type="button" className="aaa-mute-pill" onClick={onToggleMute}>
-            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-            <span>{muted ? '已静音' : '音效开'}</span>
-          </button>
+          {/* 左下角极简音频与语言快捷开关 */}
+          <div className="aaa-bottom-pills">
+            <button type="button" className="aaa-mute-pill" onClick={onToggleMute}>
+              {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              <span>{muted ? tr(UI.muted, lang) : tr(UI.soundOn, lang)}</span>
+            </button>
+            <button
+              type="button"
+              className="aaa-mute-pill"
+              onClick={() => {
+                sound.uiConfirm();
+                onCycleLanguage();
+              }}
+            >
+              <Globe size={14} />
+              <span>{LANGUAGE_LABELS[lang]}</span>
+            </button>
+          </div>
 
           {/* 右下角极简操作提示 */}
-          <div className="aaa-corner-hint">↑↓ / 鼠标选择 · Enter / 点击进入</div>
+          <div className="aaa-corner-hint">{tr(UI.titleCornerHint, lang)}</div>
         </>
       )}
     </div>

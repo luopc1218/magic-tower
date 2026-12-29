@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Direction, HeroState } from '../types/game';
 import { spriteUrl } from '../engine/spriteLoader';
+import { getFloorText, tr, UI, useLang } from '../engine/i18n';
 
 interface MobileControlsProps {
   floor: number;
@@ -53,7 +54,9 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
   onToggleMute,
   onBackToTitle,
 }) => {
-  const floorLabel = floor >= 27 ? `B${floor - 26}F` : `${floor}F`;
+  const lang = useLang();
+  const floorMeta = getFloorText(floor, lang);
+  const floorLabel = floorMeta.code;
 
   const padRef = useRef<HTMLDivElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
@@ -132,7 +135,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
         <div className="mobile-top-row">
           <div className="mobile-floor-pill">
             <span className="mobile-floor-code">{floorLabel}</span>
-            <span className="mobile-floor-name">{floorName}</span>
+            <span className="mobile-floor-name">{floorMeta.subtitle || floorMeta.name || floorName}</span>
           </div>
           <div className="mobile-top-right">
             <span className="mstat lv">Lv.{hero.level}</span>
@@ -156,11 +159,11 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
         </div>
 
         <div className="mobile-stats-grid">
-          <span className="mstat hp">生 {hero.hp}</span>
-          <span className="mstat atk">攻 {hero.atk}</span>
-          <span className="mstat def">防 {hero.def}</span>
-          <span className="mstat gold">金 {hero.gold}</span>
-          <span className="mstat exp">经 {hero.exp}</span>
+          <span className="mstat hp">{tr(UI.hpShort, lang)} {hero.hp}</span>
+          <span className="mstat atk">{tr(UI.atk, lang)} {hero.atk}</span>
+          <span className="mstat def">{tr(UI.def, lang)} {hero.def}</span>
+          <span className="mstat gold">{tr(UI.gold, lang)} {hero.gold}</span>
+          <span className="mstat exp">{tr(UI.exp, lang)} {hero.exp}</span>
         </div>
 
         <div className="mobile-keys-row">
@@ -214,7 +217,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
               onClick={onOpenBestiary}
             >
               <BookOpen size={16} />
-              <span>图鉴</span>
+              <span>{tr(UI.hkBook, lang)}</span>
             </button>
             <button
               type="button"
@@ -222,7 +225,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
               onClick={onOpenFlyer}
             >
               <Compass size={16} />
-              <span>跳层</span>
+              <span>{tr(UI.hkFly, lang)}</span>
             </button>
             <button
               type="button"
@@ -231,19 +234,19 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
               onClick={onUndo}
             >
               <Undo2 size={16} />
-              <span>撤回</span>
+              <span>{tr(UI.hkUndo, lang)}</span>
             </button>
             <button type="button" className="mact-btn" onClick={onRotateCamera}>
               <RotateCw size={16} />
-              <span>视角</span>
+              <span>{tr(UI.mobCamera, lang)}</span>
             </button>
             <button type="button" className="mact-btn" onClick={onOpenSave}>
               <Save size={16} />
-              <span>存档</span>
+              <span>{tr(UI.hkSave, lang)}</span>
             </button>
             <button type="button" className="mact-btn" onClick={onOpenSettings}>
               <Settings size={16} />
-              <span>设置</span>
+              <span>{tr(UI.hkSettings, lang)}</span>
             </button>
           </div>
         </div>

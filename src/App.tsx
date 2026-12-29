@@ -12,7 +12,13 @@ import {
 import { cloneInitialFloors, INITIAL_FLOORS } from './data/floors';
 import { getEffectiveMonster } from './data/monsters';
 import { ITEMS } from './data/items';
-import { V112_DIALOGUES } from './data/dialogues';
+import { DIALOGUES as V112_DIALOGUES } from './data/dialoguesI18n';
+import {
+  getLanguage,
+  LANGUAGE_ORDER,
+  setLanguage,
+  translateRuntimeMessage,
+} from './engine/i18n';
 import { calculateCombat } from './engine/combat';
 import { sound } from './engine/sound';
 import { GameSettings, loadSettings, saveSettings } from './engine/settings';
@@ -147,14 +153,15 @@ export default function App() {
             : text.includes('抵达') || text.includes('打开') || text.includes('发现') || text.includes('传送') || text.includes('封印')
               ? 'event'
               : 'system';
+    const localizedText = translateRuntimeMessage(text, getLanguage());
     const id = logIdRef.current++;
     setActionLogs((prev) => [
       ...prev.slice(-79),
-      { id, floor: fl, text, kind },
+      { id, floor: fl, text: localizedText, kind },
     ]);
     // 同步在屏幕中央偏上方弹出一次醒目提示，2.6 秒后自动淡出消失
     const popupKind = isWarn ? 'warn' : kind;
-    setScreenPopups((prev) => [...prev.slice(-2), { id, text, kind: popupKind }]);
+    setScreenPopups((prev) => [...prev.slice(-2), { id, text: localizedText, kind: popupKind }]);
     window.setTimeout(() => {
       setScreenPopups((prev) => prev.filter((p) => p.id !== id));
     }, 2600);
@@ -221,10 +228,14 @@ export default function App() {
     }
   }, [dialogue?.lines, dialogue?.currentIndex]);
 
-  // 初始化并同步统一音频方案（重制版 / 改编版 / 原版）
+  // 初始化并同步统一音频方案与界面语言（简体中文 / English / 日本語）
   useEffect(() => {
     sound.setAudioProfile(settings.audioProfile);
   }, [settings.audioProfile]);
+
+  useEffect(() => {
+    setLanguage(settings.language);
+  }, [settings.language]);
 
   // 主菜单、前情提要与第一层（0F）共用同一套 BGM；进入主菜单前（Press Any Key 封面）等待玩家点击/按键再同步解锁响起
   useEffect(() => {
@@ -307,7 +318,12 @@ export default function App() {
       curtainTimerRef.current = [];
       heldKeysRef.current = [];
       motionEndAtRef.current = performance.now() + 520;
-      setFloorCurtain({ phase: 'in', title, subtitle });
+      const curLang = getLanguage();
+      setFloorCurtain({
+        phase: 'in',
+        title: translateRuntimeMessage(title, curLang),
+        subtitle: translateRuntimeMessage(subtitle, curLang),
+      });
 
       const t1 = window.setTimeout(() => {
         cameraYawRef.current = 0;
@@ -1975,6 +1991,11 @@ export default function App() {
             const next = !muted;
             sound.setMuted(next);
             setMuted(next);
+          }}
+          onCycleLanguage={() => {
+            const idx = LANGUAGE_ORDER.indexOf(settings.language);
+            const nextLang = LANGUAGE_ORDER[(idx + 1) % LANGUAGE_ORDER.length];
+            updateSettings({ ...settings, language: nextLang });
           }}
         />
         {showSaveLoad && (

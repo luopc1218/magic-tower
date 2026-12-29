@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { HeroState } from '../types/game';
 import { spriteUrl } from '../engine/spriteLoader';
+import { getFloorText, getItemName, tr, UI, useLang } from '../engine/i18n';
 
 export interface ActionLogEntry {
   id: number;
@@ -50,8 +51,9 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
   muted,
   logs,
 }) => {
-  const floorLabel =
-    floor === 0 ? '序章' : floor >= 27 ? `B${floor - 26} 层` : floor === 24 ? '地下秘层' : `第 ${floor} 层`;
+  const lang = useLang();
+  const floorMeta = getFloorText(floor, lang);
+  const floorLabel = floorMeta.name;
   const hh = Math.floor(playSeconds / 3600);
   const mm = Math.floor((playSeconds % 3600) / 60);
   const ss = playSeconds % 60;
@@ -72,11 +74,11 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
           <span className="crest-orn">❖</span>
           <span className="crest-floor">{floorLabel}</span>
           <span className="crest-sep">·</span>
-          <span className="crest-sub">{floor === 0 ? '魔塔入口' : floorSubtitle || floorName}</span>
+          <span className="crest-sub">{floor === 0 ? tr(UI.towerEntrance, lang) : floorMeta.subtitle || floorSubtitle || floorName}</span>
           <span className="crest-orn">❖</span>
         </div>
         <div className="crest-meta">
-          <span>步数 {steps}</span>
+          <span>{tr(UI.steps, lang)} {steps}</span>
           <span>·</span>
           <span>{timeStr}</span>
         </div>
@@ -104,7 +106,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
             <div className="dock-orb-fill hp" style={{ height: '100%' }} />
             <div className="dock-orb-gloss" />
             <div className="dock-orb-readout">
-              <span className="dock-orb-lbl">生命</span>
+              <span className="dock-orb-lbl">{tr(UI.hp, lang)}</span>
               <strong>{hero.hp}</strong>
             </div>
           </div>
@@ -115,19 +117,19 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
           {/* 上排：勇者肖像、等级、攻击、防御、金币 */}
           <div className="dock-stats-strip">
             <div className="dock-hero-badge">
-              <img src={spriteUrl('hero_down_0')} alt="勇者" className="dock-avatar" />
+              <img src={spriteUrl('hero_down_0')} alt={tr(UI.hero, lang)} className="dock-avatar" />
               <span className="dock-lv">Lv.{hero.level}</span>
             </div>
             <div className="dock-stat atk">
-              <span>攻</span>
+              <span>{tr(UI.atk, lang)}</span>
               <strong>{hero.atk}</strong>
             </div>
             <div className="dock-stat def">
-              <span>防</span>
+              <span>{tr(UI.def, lang)}</span>
               <strong>{hero.def}</strong>
             </div>
             <div className="dock-stat gold">
-              <span>金</span>
+              <span>{tr(UI.gold, lang)}</span>
               <strong>{hero.gold}</strong>
             </div>
           </div>
@@ -138,59 +140,59 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
               {hero.weaponTier > 0 ? (
                 <img src={spriteUrl(WEAPON_ICON[hero.weaponTier])} alt="" />
               ) : (
-                <span className="belt-empty">拳</span>
+                <span className="belt-empty">{tr(UI.fist, lang)}</span>
               )}
             </div>
             <div className={`belt-slot equip tier-${hero.shieldTier}`} title={hero.shieldName}>
               {hero.shieldTier > 0 ? (
                 <img src={spriteUrl(SHIELD_ICON[hero.shieldTier])} alt="" />
               ) : (
-                <span className="belt-empty">盾</span>
+                <span className="belt-empty">{tr(UI.shieldEmpty, lang)}</span>
               )}
             </div>
 
             <div className="belt-divider" />
 
             <div className="belt-slot key">
-              <img src={spriteUrl('i_key_yellow')} alt="黄" />
+              <img src={spriteUrl('i_key_yellow')} alt="" />
               <em className="slot-cnt">{hero.keys.yellow}</em>
             </div>
             <div className="belt-slot key">
-              <img src={spriteUrl('i_key_blue')} alt="蓝" />
+              <img src={spriteUrl('i_key_blue')} alt="" />
               <em className="slot-cnt">{hero.keys.blue}</em>
             </div>
             <div className="belt-slot key">
-              <img src={spriteUrl('i_key_red')} alt="红" />
+              <img src={spriteUrl('i_key_red')} alt="" />
               <em className="slot-cnt">{hero.keys.red}</em>
             </div>
 
             <div className="belt-divider" />
 
-            <div className={`belt-slot relic ${hero.hasBook ? 'owned' : ''}`} title="圣光徽 [L]">
+            <div className={`belt-slot relic ${hero.hasBook ? 'owned' : ''}`} title={`${getItemName('book', '圣光徽', lang)} [L]`}>
               <img src={spriteUrl('i_book')} alt="" />
               <em className="slot-kbd">L</em>
             </div>
-            <div className={`belt-slot relic ${hero.hasFlyer ? 'owned' : ''}`} title="风之罗盘 [G]">
+            <div className={`belt-slot relic ${hero.hasFlyer ? 'owned' : ''}`} title={`${getItemName('flyer', '风之罗盘', lang)} [G]`}>
               <img src={spriteUrl('i_flyer')} alt="" />
               <em className="slot-kbd">G</em>
             </div>
-            <div className={`belt-slot relic ${hero.hasCross ? 'owned' : ''}`} title="幸运十字架">
+            <div className={`belt-slot relic ${hero.hasCross ? 'owned' : ''}`} title={getItemName('cross', '幸运十字架', lang)}>
               <img src={spriteUrl('i_cross')} alt="" />
             </div>
-            <div className={`belt-slot relic ${hero.hasHammer ? 'owned' : ''}`} title="星光神榔">
+            <div className={`belt-slot relic ${hero.hasHammer ? 'owned' : ''}`} title={getItemName('hammer', '星光神榔', lang)}>
               <img src={spriteUrl('i_pickaxe')} alt="" />
             </div>
 
             {(hero.hasIceWand || hero.hasFireWand || hero.hasHeartWand) && (
               <>
                 <div className="belt-divider" />
-                <div className={`belt-slot relic ${hero.hasIceWand ? 'owned' : ''}`} title="冰之灵杖">
+                <div className={`belt-slot relic ${hero.hasIceWand ? 'owned' : ''}`} title={getItemName('wand_ice', '冰之灵杖', lang)}>
                   <img src={spriteUrl('i_wand_ice')} alt="" />
                 </div>
-                <div className={`belt-slot relic ${hero.hasFireWand ? 'owned' : ''}`} title="炎之灵杖">
+                <div className={`belt-slot relic ${hero.hasFireWand ? 'owned' : ''}`} title={getItemName('wand_fire', '炎之灵杖', lang)}>
                   <img src={spriteUrl('i_wand_fire')} alt="" />
                 </div>
-                <div className={`belt-slot relic ${hero.hasHeartWand ? 'owned' : ''}`} title="心之灵杖">
+                <div className={`belt-slot relic ${hero.hasHeartWand ? 'owned' : ''}`} title={getItemName('wand_heart', '心之灵杖', lang)}>
                   <img src={spriteUrl('i_wand_heart')} alt="" />
                 </div>
               </>
@@ -204,7 +206,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
             <div className="dock-orb-fill exp" style={{ height: '100%' }} />
             <div className="dock-orb-gloss" />
             <div className="dock-orb-readout">
-              <span className="dock-orb-lbl">经验</span>
+              <span className="dock-orb-lbl">{tr(UI.expFull, lang)}</span>
               <strong>{hero.exp}</strong>
             </div>
           </div>
@@ -213,14 +215,14 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
 
       {/* 4. 右下角：极简游戏按键刻纹 */}
       <div className="hud-floating-keys">
-        <span>Q/E 旋转</span>
-        <span>G 跳层</span>
-        <span className={canUndo ? '' : 'dim'}>Z 撤回</span>
-        <span>F 存档</span>
-        <span className={showDamageOverlay ? 'on' : 'dim'}>V 显伤</span>
-        <span>O 设置</span>
-        <span className={muted ? 'dim' : 'on'}>M {muted ? '静音' : '音效'}</span>
-        <span>ESC 标题</span>
+        <span>Q/E {tr(UI.hkRotate, lang)}</span>
+        <span>G {tr(UI.hkFly, lang)}</span>
+        <span className={canUndo ? '' : 'dim'}>Z {tr(UI.hkUndo, lang)}</span>
+        <span>F {tr(UI.hkSave, lang)}</span>
+        <span className={showDamageOverlay ? 'on' : 'dim'}>V {tr(UI.hkDmg, lang)}</span>
+        <span>O {tr(UI.hkSettings, lang)}</span>
+        <span className={muted ? 'dim' : 'on'}>M {muted ? tr(UI.muted, lang) : tr(UI.hkAudio, lang)}</span>
+        <span>ESC {tr(UI.hkTitle, lang)}</span>
       </div>
     </div>
   );

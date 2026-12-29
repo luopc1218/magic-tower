@@ -3310,11 +3310,17 @@ body {
   text-shadow: 0 1px 6px #000;
 }
 
-.aaa-mute-pill {
+.aaa-bottom-pills {
   position: absolute;
   left: clamp(44px, 8.5vw, 136px);
   bottom: 28px;
   z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aaa-mute-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -4010,7 +4016,7 @@ body {
     width: min(280px, 84vw);
   }
 
-  .aaa-mute-pill {
+  .aaa-bottom-pills {
     left: 16px;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
   }

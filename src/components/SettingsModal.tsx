@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Settings, Volume2, Eye, Sparkles, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Settings, Volume2, Eye, Sparkles, Globe, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { AudioProfile, GameSettings, GraphicsQuality } from '../engine/settings';
+import { LANGUAGE_LABELS, LANGUAGE_ORDER, tr, UI, useLang } from '../engine/i18n';
 import { sound } from '../engine/sound';
 
 interface SettingsModalProps {
@@ -9,22 +10,13 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
-const AUDIO_LABELS: Record<AudioProfile, string> = {
-  remixed: '改编版',
-  original: '原版',
-};
 const AUDIO_ORDER: AudioProfile[] = ['remixed', 'original'];
-
-const QUALITY_LABELS: Record<GraphicsQuality, string> = {
-  high: '高',
-  medium: '中',
-  low: '低',
-};
 const QUALITY_ORDER: GraphicsQuality[] = ['high', 'medium', 'low'];
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onChange, onClose }) => {
+  const lang = useLang();
   const [cursor, setCursor] = useState(0);
-  const rowCount = 3;
+  const rowCount = 4;
 
   const adjustRow = (row: number, delta: 1 | -1) => {
     if (row === 0) {
@@ -37,6 +29,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onChange
       const idx = QUALITY_ORDER.indexOf(settings.graphicsQuality);
       const next = QUALITY_ORDER[(idx + delta + QUALITY_ORDER.length) % QUALITY_ORDER.length];
       onChange({ ...settings, graphicsQuality: next });
+    } else if (row === 3) {
+      const idx = LANGUAGE_ORDER.indexOf(settings.language);
+      const next = LANGUAGE_ORDER[(idx + delta + LANGUAGE_ORDER.length) % LANGUAGE_ORDER.length];
+      onChange({ ...settings, language: next });
     }
   };
 
@@ -74,24 +70,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onChange
     return () => window.removeEventListener('keydown', onKey, true);
   }, [cursor, settings, onChange, onClose]);
 
+  const audioValue =
+    settings.audioProfile === 'original' ? tr(UI.audioOriginal, lang) : tr(UI.audioRemixed, lang);
+  const qualityValue =
+    settings.graphicsQuality === 'high'
+      ? tr(UI.qHigh, lang)
+      : settings.graphicsQuality === 'medium'
+        ? tr(UI.qMedium, lang)
+        : tr(UI.qLow, lang);
+
   const rows = [
     {
       icon: Volume2,
-      title: '音效与音乐',
-      value: AUDIO_LABELS[settings.audioProfile],
+      title: tr(UI.audioAndMusic, lang),
+      value: audioValue,
       accent: settings.audioProfile === 'original' ? 'silver' : 'gold',
     },
     {
       icon: Eye,
-      title: '显示战损',
-      value: settings.showDamage ? '开' : '关',
+      title: tr(UI.showDamage, lang),
+      value: settings.showDamage ? tr(UI.on, lang) : tr(UI.off, lang),
       accent: settings.showDamage ? 'emerald' : 'muted',
     },
     {
       icon: Sparkles,
-      title: '画质等级',
-      value: QUALITY_LABELS[settings.graphicsQuality],
-      accent: settings.graphicsQuality === 'high' ? 'gold' : settings.graphicsQuality === 'medium' ? 'amber' : 'emerald',
+      title: tr(UI.graphicsQuality, lang),
+      value: qualityValue,
+      accent:
+        settings.graphicsQuality === 'high'
+          ? 'gold'
+          : settings.graphicsQuality === 'medium'
+            ? 'amber'
+            : 'emerald',
+    },
+    {
+      icon: Globe,
+      title: tr(UI.language, lang),
+      value: LANGUAGE_LABELS[settings.language],
+      accent: 'gold',
     },
   ];
 
@@ -100,9 +116,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onChange
       <div className="modal-card settings-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>
-            <Settings size={16} /> 设置
+            <Settings size={16} /> {tr(UI.settings, lang)}
           </h3>
-          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="关闭">
+          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close">
             <X size={15} />
           </button>
         </div>
@@ -113,7 +129,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onChange
             const active = idx === cursor;
             return (
               <div
-                key={row.title}
+                key={idx}
                 className={`settings-row ${active ? 'active' : ''}`}
                 onMouseEnter={() => setCursor(idx)}
                 onClick={() => adjustRow(idx, 1)}
@@ -147,8 +163,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onChange
         </div>
 
         <div className="modal-footer-hint">
-          <span className="pc-only">点击或 ←→ 切换 · Esc 返回</span>
-          <span className="mobile-only">点击选项切换 · 点击外部或 × 返回</span>
+          <span className="pc-only">{tr(UI.settingsPcHint, lang)}</span>
+          <span className="mobile-only">{tr(UI.settingsMobHint, lang)}</span>
         </div>
       </div>
     </div>

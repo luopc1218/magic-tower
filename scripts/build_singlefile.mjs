@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const distDir = path.join(root, 'dist');
 const publicDir = path.join(root, 'public');
 const releaseDir = path.join(root, 'release');
-const outFile = path.join(releaseDir, 'MagicTower-HD2D-v1.0.html');
+const outFile = path.join(releaseDir, 'MagicTower-HD2D-v1.1.html');
 
 // 1. Clean dist and run production build
 fs.rmSync(distDir, { recursive: true, force: true });
@@ -81,7 +81,7 @@ const standaloneHtml = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0a0808" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <title>魔塔 · HD-2D v1.0</title>
+    <title>魔塔 · HD-2D v1.1</title>
     <style>
       html,body{margin:0;padding:0;background:#0a0808;color:#e8d7b4;overflow:hidden}
       #boot-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 42%,#1e1513 0%,#0b0808 72%);transition:opacity .45s ease;font-family:'Songti SC','Noto Serif SC',Georgia,serif}
@@ -96,7 +96,7 @@ const standaloneHtml = `<!doctype html>
   <body>
     <div id="boot-splash">
       <h1 id="boot-title">魔 塔</h1>
-      <div id="boot-sub">HD-2D · v1.0</div>
+      <div id="boot-sub">HD-2D · v1.1</div>
       <div id="boot-track"><div id="boot-bar"></div></div>
       <div id="boot-status">正在解析离线地牢资源…</div>
     </div>
