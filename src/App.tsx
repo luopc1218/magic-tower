@@ -1086,33 +1086,33 @@ export default function App() {
             spawnFloat(nx, ny, '获得心之灵杖！', '#f472b6');
             break;
           case 'gem_abyss_red':
-            next.hero.atk += 500;
+            next.hero.atk += 300;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊血晶 攻+500', '#f87171');
+            spawnFloat(nx, ny, '深渊血晶 攻+300', '#f87171');
             break;
           case 'gem_abyss_blue':
-            next.hero.def += 500;
+            next.hero.def += 300;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊寒晶 防+500', '#60a5fa');
+            spawnFloat(nx, ny, '深渊寒晶 防+300', '#60a5fa');
             break;
           case 'potion_abyss':
-            next.hero.hp += 80000;
+            next.hero.hp += 50000;
             sound.drinkPotion();
-            spawnFloat(nx, ny, '圣魂灵液 血+80000', '#38bdf8');
+            spawnFloat(nx, ny, '圣魂灵液 血+50000', '#38bdf8');
             break;
           case 'sword_godslayer':
-            next.hero.atk += 2500;
+            next.hero.atk += 1600;
             next.hero.weaponTier = 5;
-            next.hero.weaponName = '弑神圣剑 (+2500)';
+            next.hero.weaponName = '弑神圣剑 (+1600)';
             sound.equip();
-            spawnFloat(nx, ny, '弑神圣剑 攻+2500', '#fbbf24');
+            spawnFloat(nx, ny, '弑神圣剑 攻+1600', '#fbbf24');
             break;
           case 'shield_eternal':
-            next.hero.def += 2500;
+            next.hero.def += 1600;
             next.hero.shieldTier = 5;
-            next.hero.shieldName = '永恒星盾 (+2500)';
+            next.hero.shieldName = '永恒星盾 (+1600)';
             sound.equip();
-            spawnFloat(nx, ny, '永恒星盾 防+2500', '#e879f9');
+            spawnFloat(nx, ny, '永恒星盾 防+1600', '#e879f9');
             break;
         }
 

@@ -54,7 +54,7 @@ const RAW_BASEMENT: RawBasementFloor[] = [
       '#####U#####',
       '#####.#####',
       '#Wa#444#dS#',
-      '#Hp#.#.#pH#',
+      '#Hp#.#.#pk#',
       '#aa#.T.#dd#',
       '####.5.####',
       '#####B#####',
