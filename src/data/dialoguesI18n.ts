@@ -120,9 +120,13 @@ const EN_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: 'Princess', sprite: 'princess', text: 'Brave warrior… thank you for keeping your promise! Let us leave this tower and return to the capital.' },
     { speaker: 'Fairy', sprite: 'fairy', text: '(…Yet the ancient iron gate etched with three wands on 24F still resonates. Perhaps the tower’s deepest secret has not yet ended…)' },
   ],
+  shadow_26f_defeated: [
+    { speaker: 'Hero', sprite: 'hero', text: 'Phew… The Blood Shadow has finally fallen. The gloom over the tower is lifting…' },
+    { speaker: 'Hero', sprite: 'hero', text: 'I can return to 18F to escort the Princess out now. Yet… a strange echo seems to rise from the very entrance on 0F.' },
+  ],
   dragon_26f_defeated: [
-    { speaker: 'Hero', sprite: 'hero', text: 'Phew… It’s finally over. Even the Ancient Dragon at the summit has fallen to my blade.' },
-    { speaker: 'Hero', sprite: 'hero', text: 'Every threat is gone… Time to return to 18F, pick up the Princess, and leave this tower behind.' },
+    { speaker: 'Hero', sprite: 'hero', text: 'Phew… It is finally over. Even the legendary Ancient Dragon has fallen before my blade!' },
+    { speaker: 'Hero', sprite: 'hero', text: 'Through the crypt of the fallen and the King’s Treasury, the curse is broken at last—true dawn has arrived!' },
   ],
   ending_true_dragon: [
     { speaker: 'Hero', sprite: 'hero', text: 'Princess, I’m back. Both the Nether Demon King and the Ancient Dragon have fallen.' },
@@ -256,9 +260,13 @@ const JA_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: '姫', sprite: 'princess', text: '勇者様……約束を果たしてくださりありがとうございます！ さあ、一緒に王都へ帰りましょう。' },
     { speaker: '妖精', sprite: 'fairy', text: '（……けれど24階の三霊杖の紋章が刻まれた鉄門はまだ微かに共鳴している。塔の真の秘密は、まだ終わっていないのかもしれない……）' },
   ],
+  shadow_26f_defeated: [
+    { speaker: '勇者', sprite: 'hero', text: 'ふぅ……ブラッドシャドウがついに倒れた。塔を覆っていた闇が晴れていく……' },
+    { speaker: '勇者', sprite: 'hero', text: 'これで18階の姫を迎えて脱出できる。……だが、最下層の0階入口から奇妙な響きが聞こえる気がする。' },
+  ],
   dragon_26f_defeated: [
-    { speaker: '勇者', sprite: 'hero', text: 'ふぅ……ついに終わった。塔の最奥に潜む太古の魔竜すら、俺の剣の前に倒れた。' },
-    { speaker: '勇者', sprite: 'hero', text: '脅威はすべて払い除けた……18階へ戻って姫を迎え、この塔を後にしよう。' },
+    { speaker: '勇者', sprite: 'hero', text: 'ふぅ……ついに終わった。伝説の太古の魔竜すら、俺の剣の前に倒れた！' },
+    { speaker: '勇者', sprite: 'hero', text: '屍窖と王の宝庫の試練を越え、すべての呪いはここに断ち切られた——真の夜明けが訪れる！' },
   ],
   ending_true_dragon: [
     { speaker: '勇者', sprite: 'hero', text: '姫様、戻りました。冥霊魔王も太古の魔竜も、すべて討ち果たしました。' },

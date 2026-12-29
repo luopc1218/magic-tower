@@ -90,7 +90,9 @@ function createInitialSnapshot(): GameSnapshot {
       elder16Done: false,
       dragonAwakened: false,
       dragonDefeated: false,
+      shadowDefeated: false,
       basementUnlocked: false,
+      basementCleared: false,
       b2fThiefDone: false,
       playSeconds: 0,
       visitedFloors: [0],
@@ -425,6 +427,8 @@ export default function App() {
           });
         }
       } else if (monster.id === 'm_31') {
+        // 击败 26F 深渊血影：开启 26F 回 18F 阶梯 + 0F 出生格 (5,9) 隐藏地下室入口！
+        // 去 18F 找公主 -> 普通结局；去 0F (5,9) -> 探索 B1F-B3F 拿神装后再破封 24F 挑战 9999/5000 魔龙！
         for (let r = 0; r < 11; r++) {
           for (let c = 0; c < 11; c++) {
             if (next.floors[next.currentFloor][r][c].kind === 'boss_part') {
@@ -432,16 +436,19 @@ export default function App() {
             }
           }
         }
-        next.flags.finalBossDefeated = true;
-        next.flags.gameCleared = true;
+        next.flags.shadowDefeated = true;
+        next.flags.basementUnlocked = true;
+        next.floors[26][10][5] = { kind: 'stairs_down', dir: 'up' };
+        next.floors[0][9][5] = { kind: 'stairs_down', dir: 'up' };
         sound.bossVictory();
+        saveAutoSnapshot(next);
+        setToast('深渊血影已陨落！可回 18F 找公主，或前往 0F 探索隐藏地下室！');
         setDialogue({
-          lines: V112_DIALOGUES.ending_normal_shadow,
+          lines: V112_DIALOGUES.shadow_26f_defeated,
           currentIndex: 0,
-          onCompleteAction: 'show_victory_normal',
         });
       } else if (monster.id === 'm_32') {
-        // 击败 26F 太古魔龙：不直接跳胜利，主角自言自语准备回 18F 接公主撤退；同时在 0F 出生格 (5,9) 静默出现隐藏下行楼梯
+        // 击败 26F 传说级太古魔龙（99999/9999/5000）-> 触发至高屠龙真结局！
         for (let r = 0; r < 11; r++) {
           for (let c = 0; c < 11; c++) {
             if (next.floors[next.currentFloor][r][c].kind === 'boss_part') {
@@ -450,16 +457,14 @@ export default function App() {
           }
         }
         next.flags.dragonDefeated = true;
-        next.flags.basementUnlocked = true;
-        next.floors[26][10][5] = { kind: 'stairs_down', dir: 'up' };
-        // 在 0F 初始出生格 (x=5, y=9) 出现通往塔底地下室的隐藏楼梯
-        next.floors[0][9][5] = { kind: 'stairs_down', dir: 'up' };
+        next.flags.finalBossDefeated = true;
+        next.flags.gameCleared = true;
         sound.bossVictory();
-        saveAutoSnapshot(next);
-        setToast('太古魔龙已陨落！可以返回 18F 找公主撤离魔塔了');
+        setToast('传说级太古魔龙已陨落！');
         setDialogue({
           lines: V112_DIALOGUES.dragon_26f_defeated,
           currentIndex: 0,
+          onCompleteAction: next.flags.basementCleared ? 'show_victory_secret' : 'show_victory_true',
         });
       } else if (monster.id === 'm_39') {
         // 击败 B3F 3×3「最初的勇者之梦魇」-> 无台词直接清除占位，让开通往最北端真公主的道路
@@ -598,13 +603,19 @@ export default function App() {
           prev.hero.hasFireWand &&
           prev.hero.hasHeartWand
         ) {
+          if (!prev.flags.shadowDefeated && !prev.flags.basementCleared) {
+            heldKeysRef.current = [];
+            sound.blocked();
+            setToast('魔龙封印尚未松动——请先前往 26F 击败【深渊血影】！');
+            return false;
+          }
           pushUndo(prev);
           const next = deepCloneSnapshot(prev);
           next.floors[24][ny][nx] = { kind: 'floor' };
           // 原地开门：勇者停在门前等待 3D 门开启完毕，绝不抢跑抽搐
           next.hero.facing = facing;
           next.flags.dragonAwakened = true;
-          // 唤醒 26F 最终圣域的隐藏究极 Boss【魔龙】（191..199，中心战斗格 3,5）
+          // 唤醒 26F 最终圣域的传说级终极 Boss【魔龙】（99999 / 9999 / 5000，中心战斗格 3,5）
           for (let r = 1; r <= 3; r++) {
             for (let c = 4; c <= 6; c++) {
               next.floors[26][r][c] =
@@ -619,8 +630,8 @@ export default function App() {
           setHeroMotion(null);
           sound.openDoor();
           sound.secret();
-          spawnFloat(nx, ny, '太古封印开启！', '#fde047');
-          setToast('三灵杖破开了 24F 机关铁门！26F 隐藏终极 Boss【魔龙】已苏醒！');
+          spawnFloat(nx, ny, '魔龙之门开启！', '#fde047');
+          setToast('三灵杖破开了 24F 魔龙之门！前往 22F 找仙子即可再次挑战太古魔龙！');
           setDialogue({ lines: V112_DIALOGUES.dragon_seal_24f, currentIndex: 0 });
           setGame(next);
           return false;
@@ -763,20 +774,24 @@ export default function App() {
 
         if (npcType === 'princess') {
           if (fl === 29) {
-            // B3F 真正公主：无台词直接真正通关（不覆写自动存档以免刷新绕过结算）
+            // B3F 真正公主：完成地下隐藏线，保留全部神装继续开启 24F 魔龙之门挑战传说级魔龙！
             const next = deepCloneSnapshot(prev);
-            next.flags.finalBossDefeated = true;
-            next.flags.gameCleared = true;
+            next.flags.basementCleared = true;
+            if (next.floors[29]?.[1]?.[5]?.kind === 'npc') {
+              next.floors[29][1][5] = { kind: 'floor' };
+            }
             sound.bossVictory();
+            spawnFloat(nx, ny, '真公主已获救！', '#fde047');
+            setToast('已救出真正的公主！前往 24F 开启魔龙之门，挑战传说中的太古魔龙吧！');
             setGame(next);
-            setShowVictory('secret');
+            saveAutoSnapshot(next);
             return false;
           }
-          if (fl === 18 && prev.flags.dragonDefeated) {
+          if (fl === 18 && prev.flags.shadowDefeated) {
             setDialogue({
-              lines: V112_DIALOGUES.ending_true_dragon,
+              lines: V112_DIALOGUES.ending_normal_shadow,
               currentIndex: 0,
-              onCompleteAction: 'show_victory_true',
+              onCompleteAction: 'show_victory_normal',
             });
             return false;
           }
@@ -1106,33 +1121,33 @@ export default function App() {
             spawnFloat(nx, ny, '获得心之灵杖！', '#f472b6');
             break;
           case 'gem_abyss_red':
-            next.hero.atk += 220;
+            next.hero.atk += 300;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊血晶 攻+220', '#f87171');
+            spawnFloat(nx, ny, '深渊血晶 攻+300', '#f87171');
             break;
           case 'gem_abyss_blue':
-            next.hero.def += 220;
+            next.hero.def += 300;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊寒晶 防+220', '#60a5fa');
+            spawnFloat(nx, ny, '深渊寒晶 防+300', '#60a5fa');
             break;
           case 'potion_abyss':
-            next.hero.hp += 35000;
+            next.hero.hp += 50000;
             sound.drinkPotion();
-            spawnFloat(nx, ny, '圣魂灵液 血+35000', '#38bdf8');
+            spawnFloat(nx, ny, '圣魂灵液 血+50000', '#38bdf8');
             break;
           case 'sword_godslayer':
-            next.hero.atk += 1200;
+            next.hero.atk += 1600;
             next.hero.weaponTier = 5;
-            next.hero.weaponName = '弑神圣剑 (+1200)';
+            next.hero.weaponName = '弑神圣剑 (+1600)';
             sound.equip();
-            spawnFloat(nx, ny, '弑神圣剑 攻+1200', '#fbbf24');
+            spawnFloat(nx, ny, '弑神圣剑 攻+1600', '#fbbf24');
             break;
           case 'shield_eternal':
-            next.hero.def += 1200;
+            next.hero.def += 1600;
             next.hero.shieldTier = 5;
-            next.hero.shieldName = '永恒星盾 (+1200)';
+            next.hero.shieldName = '永恒星盾 (+1600)';
             sound.equip();
-            spawnFloat(nx, ny, '永恒星盾 防+1200', '#e879f9');
+            spawnFloat(nx, ny, '永恒星盾 防+1600', '#e879f9');
             break;
         }
 

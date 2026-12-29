@@ -113,14 +113,25 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
     hasEntity(floors[26], 'monster', 'm_32') ||
     (hasIceWand && hasFireWand && hasHeartWand && !hasEntity(floors[24], 'door_iron'));
 
+  const shadowDefeated =
+    Boolean(fl.shadowDefeated) ||
+    (visitedFloors.includes(26) && !dragonAwakened && !hasEntity(floors[26], 'monster', 'm_31'));
+
   const dragonDefeated =
     Boolean(fl.dragonDefeated) ||
     (dragonAwakened && !hasEntity(floors[26], 'monster', 'm_32'));
 
+  // 兼容旧存档：无论是击败 26F 血影、还是旧版已提前唤醒魔龙却打不过的存档，都开启 0F 地下隐藏入口，确保旧档丝滑下地刷神装再战魔龙！
   const basementUnlocked =
     Boolean(fl.basementUnlocked) ||
+    shadowDefeated ||
+    dragonAwakened ||
     dragonDefeated ||
     floors[0]?.[9]?.[5]?.kind === 'stairs_down';
+
+  const basementCleared =
+    Boolean(fl.basementCleared) ||
+    (visitedFloors.includes(29) && !hasEntity(floors[29], 'npc', 'princess'));
 
   const b2fThiefDone =
     Boolean(fl.b2fThiefDone) ||
@@ -221,7 +232,9 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
       elder16Done,
       dragonAwakened,
       dragonDefeated,
+      shadowDefeated,
       basementUnlocked,
+      basementCleared,
       b2fThiefDone,
       b3fElderDone: Boolean(fl.b3fElderDone),
       b5fPrincessDone: Boolean(fl.b5fPrincessDone),

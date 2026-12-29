@@ -155,7 +155,9 @@ export interface GameFlags {
   elder16Done: boolean;
   dragonAwakened?: boolean;
   dragonDefeated?: boolean;
+  shadowDefeated?: boolean;
   basementUnlocked?: boolean;
+  basementCleared?: boolean;
   b2fThiefDone?: boolean;
   b3fElderDone?: boolean;
   b5fPrincessDone?: boolean;
