@@ -183,6 +183,7 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
   const dirLightRef = useRef<THREE.DirectionalLight | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const pointerDownRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const billboardMatCacheRef = useRef<Map<string, THREE.MeshStandardMaterial>>(new Map());
 
   // 初始化 Three.js 场景、灯光、后期（Bloom + 移轴景深）与自适应全窗口主循环
   useEffect(() => {
@@ -221,7 +222,8 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
     const dpr = Math.min(window.devicePixelRatio || 1, initQ === 'low' ? 1 : initQ === 'medium' ? 1.5 : maxDpr);
     renderer.setPixelRatio(dpr);
     renderer.setSize(initW, initH, false);
-    renderer.shadowMap.enabled = initQ !== 'low';
+    // 移动端关闭实时阴影贴图，极大加速 Safari WebGL 切层与渲染帧率（PC 保持原设置）
+    renderer.shadowMap.enabled = initQ !== 'low' && !isCoarsePointer;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.14;
@@ -764,11 +766,13 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
       const maxDpr = isCoarsePointer ? 1.5 : 2;
       const dpr = Math.min(window.devicePixelRatio || 1, q === 'low' ? 1 : q === 'medium' ? 1.5 : maxDpr);
       renderer.setPixelRatio(dpr);
-      renderer.shadowMap.enabled = q !== 'low';
+      renderer.shadowMap.enabled = q !== 'low' && !isCoarsePointer;
       renderer.shadowMap.needsUpdate = true;
     }
     if (dirLight) {
-      dirLight.castShadow = props.graphicsQuality !== 'low';
+      const isCoarse =
+        typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+      dirLight.castShadow = props.graphicsQuality !== 'low' && !isCoarse;
     }
   }, [props.graphicsQuality]);
 
@@ -851,6 +855,11 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
     const chainLinkGeo = new THREE.BoxGeometry(0.045, 0.28, 0.045);
     const ironChainMat = new THREE.MeshStandardMaterial({ color: '#423c3a', roughness: 0.7, metalness: 0.55 });
 
+    const isMobileOrSafari =
+      typeof navigator !== 'undefined' &&
+      (Boolean(window.matchMedia?.('(pointer: coarse)').matches) ||
+        (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)));
+
     const addBillboard = (
       texKey: string,
       gx: number,
@@ -861,24 +870,29 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
       emissiveHex?: string,
       emissiveIntensity = 0
     ) => {
-      const tex = getPixelTexture(texKey);
-      const mat = new THREE.MeshStandardMaterial({
-        map: tex,
-        transparent: true,
-        alphaTest: 0.45,
-        roughness: 0.82,
-        metalness: 0.06,
-        side: THREE.DoubleSide,
-        ...(emissiveHex
-          ? { emissive: new THREE.Color(emissiveHex), emissiveMap: tex, emissiveIntensity }
-          : {}),
-      });
+      const cacheKey = `${texKey}|${emissiveHex ?? ''}|${emissiveIntensity}`;
+      let mat = billboardMatCacheRef.current.get(cacheKey);
+      if (!mat) {
+        const tex = getPixelTexture(texKey);
+        mat = new THREE.MeshStandardMaterial({
+          map: tex,
+          transparent: true,
+          alphaTest: 0.45,
+          roughness: 0.82,
+          metalness: 0.06,
+          side: THREE.DoubleSide,
+          ...(emissiveHex
+            ? { emissive: new THREE.Color(emissiveHex), emissiveMap: tex, emissiveIntensity }
+            : {}),
+        });
+        billboardMatCacheRef.current.set(cacheKey, mat);
+      }
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(gx, yPos, gz);
       mesh.rotation.order = 'YXZ';
       mesh.rotation.x = -0.22;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      mesh.castShadow = !isMobileOrSafari;
+      mesh.receiveShadow = !isMobileOrSafari;
       group.add(mesh);
       animEntitiesRef.current.push({
         mesh,
@@ -978,7 +992,8 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
             flame.position.set(x, 0.62, y + 0.59);
             group.add(flame);
 
-            if (props.graphicsQuality !== 'low') {
+            // Safari / 移动端固定使用场景常驻光源（不动态增删 PointLight），彻底消除切层时 WebGL Shader 同步重编译卡顿
+            if (props.graphicsQuality !== 'low' && !isMobileOrSafari) {
               const tLight = new THREE.PointLight('#ff9a3c', 2.4, 5.8, 1.65);
               tLight.position.set(x, 0.78, y + 0.76);
               group.add(tLight);
@@ -1068,18 +1083,20 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
             const flame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: '#ffd966' }));
             flame.position.set(x + ox, 0.58, y + 0.18);
             group.add(flame);
-            const bLight = new THREE.PointLight('#ff8822', 1.9, 4.5, 1.7);
-            bLight.position.set(x + ox, 0.75, y + 0.35);
-            group.add(bLight);
-            torchesRef.current.push({
-              light: bLight,
-              flame,
-              baseIntensity: 1.9,
-              phase: ox * 3,
-              x: x + ox,
-              y: 0.58,
-              z: y + 0.18,
-            });
+            if (!isMobileOrSafari) {
+              const bLight = new THREE.PointLight('#ff8822', 1.9, 4.5, 1.7);
+              bLight.position.set(x + ox, 0.75, y + 0.35);
+              group.add(bLight);
+              torchesRef.current.push({
+                light: bLight,
+                flame,
+                baseIntensity: 1.9,
+                phase: ox * 3,
+                x: x + ox,
+                y: 0.58,
+                z: y + 0.18,
+              });
+            }
           }
           continue;
         }

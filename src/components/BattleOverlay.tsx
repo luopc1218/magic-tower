@@ -222,10 +222,19 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
   return (
     <div
       className="battle-overlay"
-      onPointerDown={() => setHoldingSpace(true)}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        setHoldingSpace(true);
+      }}
       onPointerUp={() => setHoldingSpace(false)}
       onPointerCancel={() => setHoldingSpace(false)}
-      onPointerLeave={() => setHoldingSpace(false)}
+      onTouchStart={(e) => {
+        e.preventDefault();
+        setHoldingSpace(true);
+      }}
+      onTouchEnd={() => setHoldingSpace(false)}
+      onTouchCancel={() => setHoldingSpace(false)}
+      onContextMenu={(e) => e.preventDefault()}
     >
       <div className={`battle-panel ${isCritFlash ? 'crit-shake' : ''}`}>
         <div className="battle-top-strip">
@@ -235,10 +244,10 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
           <span className="battle-title">
             {holdingSpace ? (
               <span className="speed-pill">
-                <Zap size={11} /> 4×
+                <Zap size={11} /> 4× 加速中
               </span>
             ) : (
-              <span className="battle-space-tip">按住 Space / 长按 4×</span>
+              <span className="battle-space-tip">按住 Space / 长按屏幕 4×</span>
             )}
           </span>
         </div>
