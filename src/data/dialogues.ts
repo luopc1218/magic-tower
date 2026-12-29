@@ -183,11 +183,17 @@ export const V112_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: '公主', sprite: 'princess', text: '走吧，让我们一起离开这座噩梦般的高塔——王都的钟声，正等待着英雄凯旋！' },
   ],
 
-  // ===== 隐藏 3 层地下室（仅保留 B2F 与小偷的对话，其余全程留白由玩家自行脑补） =====
+  // ===== 地下 B5F 小偷：王之宝库支线（需先去 B6F 高级怪后夺取【深渊破壁镐】） =====
+  b5f_thief_need_pick: [
+    { speaker: '小偷', sprite: 'thief', text: '哟，真没想到你也摸到这儿来了！看见左右这两堵厚得离谱的黑曜石封墙没？后面就是传说中的【王之宝库】！' },
+    { speaker: '小偷', sprite: 'thief', text: '可惜我身上那点家伙根本凿不动这玩意……听说下面 B6F 红门后的强敌手里藏着一把【深渊破壁镐】。' },
+    { speaker: '小偷', sprite: 'thief', text: '你先去 B6F 把那把破壁镐夺回来交给我，我立马替你把左右两边的宝库墙全砸开！' },
+  ],
+
   b2f_thief_treasury: [
-    { speaker: '小偷', sprite: 'thief', text: '哟，我就知道你会摸到这儿来！别问我怎么下来的，我早就盯上这间传说中的【王之宝库】了！' },
-    { speaker: '小偷', sprite: 'thief', text: '左右两堵石墙后面塞满了王室历代封存的神装和秘宝——看在咱俩交情的份上，我顺手替你把两边的封墙都凿开！' },
-    { speaker: '小偷', sprite: 'thief', text: '拿完宝库里的东西就继续往下走吧，下面的 B4F 阴冷得吓人，我可不陪你下去啦！' },
+    { speaker: '小偷', sprite: 'thief', text: '好家伙，你真从 B6F 那群怪物手里把【深渊破壁镐】抢回来了！来来来，看我的手艺——！' },
+    { speaker: '小偷', sprite: 'thief', text: '轰隆！！搞定！左右两扇【王之宝库】的封墙都给你凿穿了，里面的弑神圣剑、永恒星盾和秘宝全归你！' },
+    { speaker: '小偷', sprite: 'thief', text: '拿完宝库里的东西就继续往下走吧，下面的深层阴冷得吓人，我可不陪你下去啦！' },
   ],
 
   b2f_thief_repeat: [

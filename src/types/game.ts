@@ -79,6 +79,7 @@ export interface HeroState {
   hasFlyer: boolean;       // 风之罗盘（楼层传送器）
   hasCross: boolean;       // 9F 十字架
   hasHammer: boolean;      // 12F 星光神榔
+  hasAbyssPickaxe?: boolean; // B6F 深渊破壁镐（交 B5F 小偷凿开王之宝库）
   hasMysteryRelic?: boolean; // 16F 神秘老人赠予的神秘宝物（交 0F 仙子换取冰之灵杖）
   hasIceWand: boolean;     // 冰之灵杖
   hasFireWand: boolean;    // 炎之灵杖

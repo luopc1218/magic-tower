@@ -121,6 +121,7 @@ const STATIC_SPRITES = [
   'i_abyss_gold',
   'i_abyss_keyring',
   'i_abyss_chalice',
+  'i_abyss_pickaxe',
 ] as const;
 
 const SPRITE_KEYS: string[] = [
@@ -129,7 +130,7 @@ const SPRITE_KEYS: string[] = [
   ...ANIMATED_MONSTERS,
 ];
 
-export const SPRITE_VERSION = 'v112_hd2d_21';
+export const SPRITE_VERSION = 'v112_hd2d_23';
 
 const SPRITE_ALIASES: Record<string, string> = {};
 

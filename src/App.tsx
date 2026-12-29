@@ -742,8 +742,13 @@ export default function App() {
         }
 
         if (npcType === 'thief') {
-          if (fl === 29) {
-            if (!prev.flags.b2fThiefDone) {
+          if (fl === 31) {
+            if (prev.flags.b2fThiefDone) {
+              setDialogue({
+                lines: V112_DIALOGUES.b2f_thief_repeat,
+                currentIndex: 0,
+              });
+            } else if (prev.hero.hasAbyssPickaxe) {
               setDialogue({
                 lines: V112_DIALOGUES.b2f_thief_treasury,
                 currentIndex: 0,
@@ -751,7 +756,7 @@ export default function App() {
               });
             } else {
               setDialogue({
-                lines: V112_DIALOGUES.b2f_thief_repeat,
+                lines: V112_DIALOGUES.b5f_thief_need_pick,
                 currentIndex: 0,
               });
             }
@@ -779,8 +784,8 @@ export default function App() {
         }
 
         if (npcType === 'princess') {
-          if (fl === 30) {
-            // B4F 真正公主：长对话揭示真相并提示塔顶封印铁门异动
+          if (fl === 33) {
+            // B7F 真正公主：长对话揭示真相并提示塔顶封印铁门异动
             setDialogue({
               lines: V112_DIALOGUES.b4f_princess_rescue,
               currentIndex: 0,
@@ -1159,24 +1164,24 @@ export default function App() {
             spawnFloat(nx, ny, '获得心之灵杖！', '#f472b6');
             break;
           case 'gem_abyss_red':
-            next.hero.atk += 100;
+            next.hero.atk += 50;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊血晶 攻+100', '#f87171');
+            spawnFloat(nx, ny, '深渊血晶 攻+50', '#f87171');
             break;
           case 'gem_abyss_blue':
-            next.hero.def += 100;
+            next.hero.def += 50;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊寒晶 防+100', '#60a5fa');
+            spawnFloat(nx, ny, '深渊寒晶 防+50', '#60a5fa');
             break;
           case 'potion_abyss':
-            next.hero.hp += 15000;
+            next.hero.hp += 10000;
             sound.drinkPotion();
-            spawnFloat(nx, ny, '圣魂灵液 血+15000', '#34d399');
+            spawnFloat(nx, ny, '圣魂灵液 血+10000', '#34d399');
             break;
           case 'abyss_chest_gold':
-            next.hero.gold += 1200;
+            next.hero.gold += 500;
             sound.pickupKey();
-            spawnFloat(nx, ny, '王室秘宝匣 金+1200', '#facc15');
+            spawnFloat(nx, ny, '王室秘宝匣 金+500', '#facc15');
             break;
           case 'abyss_keyring':
             next.hero.keys.yellow += 3;
@@ -1187,24 +1192,29 @@ export default function App() {
             break;
           case 'abyss_chalice':
             next.hero.hp *= 2;
-            next.hero.atk += 100;
-            next.hero.def += 100;
+            next.hero.atk += 80;
+            next.hero.def += 80;
             sound.levelUp();
-            spawnFloat(nx, ny, '永生圣杯 血×2 攻防+100', '#fde047');
+            spawnFloat(nx, ny, '永生圣杯 血×2 攻防+80', '#fde047');
+            break;
+          case 'abyss_pickaxe':
+            next.hero.hasAbyssPickaxe = true;
+            sound.levelUp();
+            spawnFloat(nx, ny, '获得深渊破壁镐！', '#fb923c');
             break;
           case 'sword_godslayer':
-            next.hero.atk += 550;
+            next.hero.atk += 350;
             next.hero.weaponTier = 5;
-            next.hero.weaponName = '弑神圣剑 (+550)';
+            next.hero.weaponName = '弑神圣剑 (+350)';
             sound.equip();
-            spawnFloat(nx, ny, '弑神圣剑 攻+550', '#fbbf24');
+            spawnFloat(nx, ny, '弑神圣剑 攻+350', '#fbbf24');
             break;
           case 'shield_eternal':
-            next.hero.def += 550;
+            next.hero.def += 350;
             next.hero.shieldTier = 5;
-            next.hero.shieldName = '永恒星盾 (+550)';
+            next.hero.shieldName = '永恒星盾 (+350)';
             sound.equip();
-            spawnFloat(nx, ny, '永恒星盾 防+550', '#e879f9');
+            spawnFloat(nx, ny, '永恒星盾 防+350', '#e879f9');
             break;
         }
 
@@ -1224,7 +1234,7 @@ export default function App() {
         } else if (prev.currentFloor === 27 && cell.kind === 'stairs_up') {
           targetFloor = 0;
           customSpawn = { x: 5, y: 8 };
-        } else if (prev.currentFloor >= 27 && prev.currentFloor <= 30) {
+        } else if (prev.currentFloor >= 27 && prev.currentFloor <= 33) {
           if (cell.kind === 'stairs_down') {
             targetFloor = prev.currentFloor + 1;
             const nextDef = INITIAL_FLOORS.find((f) => f.floor === targetFloor);
@@ -1468,8 +1478,8 @@ export default function App() {
       return;
     } else if (action === 'b2f_open_treasury') {
       next.flags.b2fThiefDone = true;
-      if (next.floors[29]?.[4]?.[3]) next.floors[29][4][3] = { kind: 'floor' };
-      if (next.floors[29]?.[4]?.[7]) next.floors[29][4][7] = { kind: 'floor' };
+      if (next.floors[31]?.[4]?.[3]) next.floors[31][4][3] = { kind: 'floor' };
+      if (next.floors[31]?.[4]?.[7]) next.floors[31][4][7] = { kind: 'floor' };
       sound.secret();
       setToast('小偷凿开了左右两扇封墙，【王之宝库】已彻底开启！');
     } else if (action === 'b1f_open_elder') {
@@ -1489,8 +1499,8 @@ export default function App() {
       return;
     } else if (action === 'b4f_princess_rescued') {
       next.flags.basementCleared = true;
-      if (next.floors[30]?.[1]?.[5]?.kind === 'npc') {
-        next.floors[30][1][5] = { kind: 'floor' };
+      if (next.floors[33]?.[1]?.[5]?.kind === 'npc') {
+        next.floors[33][1][5] = { kind: 'floor' };
       }
       sound.bossVictory();
       sound.secret();
@@ -2301,7 +2311,7 @@ export default function App() {
 
       {showFlyer && (
         <FloorJumpModal
-          visitedFloors={game.flags.visitedFloors.filter((fl) => fl <= 21)}
+          visitedFloors={game.flags.visitedFloors.filter((fl) => fl <= 21 || fl >= 27)}
           currentFloor={game.currentFloor}
           onJump={handleJumpFloor}
           onClose={() => setShowFlyer(false)}

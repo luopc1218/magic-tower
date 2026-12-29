@@ -66,6 +66,7 @@ const ITEM_SPRITE_KEY: Record<string, string> = {
   abyss_chest_gold: 'i_abyss_gold',
   abyss_keyring: 'i_abyss_keyring',
   abyss_chalice: 'i_abyss_chalice',
+  abyss_pickaxe: 'i_abyss_pickaxe',
   sword_godslayer: 'i_sword_godslayer',
   shield_eternal: 'i_shield_eternal',
 };
@@ -1181,6 +1182,7 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
               cell.id === 'abyss_chest_gold' ||
               cell.id === 'abyss_keyring' ||
               cell.id === 'abyss_chalice' ||
+              cell.id === 'abyss_pickaxe' ||
               cell.id === 'sword_godslayer' ||
               cell.id === 'shield_eternal'
                 ? '#ffffff'

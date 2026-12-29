@@ -204,34 +204,34 @@ export const ITEMS: Record<string, ItemDef> = {
     description: '三大灵杖之一，蕴含圣洁心灵之力。',
     effectText: '获得心之灵杖',
   },
-  // ===== 塔底地下室（B1F - B4F）专属终极高倍率道具与神装 =====
+  // ===== 塔底地下室（B1F - B7F）专属终极道具与神装 =====
   gem_abyss_red: {
     id: 'gem_abyss_red',
     name: '深渊血晶',
     category: 'gem',
     description: '凝结在塔底深渊的赤红魔晶，蕴含足以撼动魔龙的磅礴战意。',
-    effectText: '攻击 +100',
+    effectText: '攻击 +50',
   },
   gem_abyss_blue: {
     id: 'gem_abyss_blue',
     name: '深渊寒晶',
     category: 'gem',
     description: '封印地底千年的苍蓝寒晶，赋予近乎不朽的护甲加持。',
-    effectText: '防御 +100',
+    effectText: '防御 +50',
   },
   potion_abyss: {
     id: 'potion_abyss',
     name: '圣魂灵液',
     category: 'potion',
     description: '历代勇者残魂凝聚的浓缩秘药，瞬间恢复海量生命。',
-    effectText: '生命 +15000',
+    effectText: '生命 +10000',
   },
   abyss_chest_gold: {
     id: 'abyss_chest_gold',
     name: '王室秘宝匣',
     category: 'relic',
     description: '封存于深渊营地与王之宝库的古代金匣，满载海量军资。',
-    effectText: '金币 +1200',
+    effectText: '金币 +500',
   },
   abyss_keyring: {
     id: 'abyss_keyring',
@@ -245,21 +245,28 @@ export const ITEMS: Record<string, ItemDef> = {
     name: '永生圣杯',
     category: 'relic',
     description: '王之宝库至高圣物，饮下后生命翻倍并全面升华攻防。',
-    effectText: '当前生命 ×2 · 攻防 +100',
+    effectText: '当前生命 ×2 · 攻防 +80',
+  },
+  abyss_pickaxe: {
+    id: 'abyss_pickaxe',
+    name: '深渊破壁镐',
+    category: 'relic',
+    description: '铭刻破魔符文的古代重镐，带回 B5F 交给小偷即可凿穿王之宝库的黑曜封墙。',
+    effectText: '交回 B5F 小偷开启王之宝库',
   },
   sword_godslayer: {
     id: 'sword_godslayer',
     name: '弑神圣剑',
     category: 'equipment',
     description: '封存于王之宝库的破界神兵，一剑可斩破最初之梦魇与太古魔龙。',
-    effectText: '攻击 +550',
+    effectText: '攻击 +350',
   },
   shield_eternal: {
     id: 'shield_eternal',
     name: '永恒星盾',
     category: 'equipment',
     description: '封存于王之宝库的至高圣盾，凝聚整座王国的星辰结界。',
-    effectText: '防御 +550',
+    effectText: '防御 +350',
   },
 };
 

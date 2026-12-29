@@ -144,6 +144,7 @@ export const ITEM_NAMES: Record<string, Tr> = {
   abyss_chest_gold: { zh: '王室秘宝匣', en: 'Royal Abyssal Coffer', ja: '王室の秘宝箱' },
   abyss_keyring: { zh: '深渊秘钥串', en: 'Abyssal Master Keyring', ja: '深淵の秘鍵束' },
   abyss_chalice: { zh: '永生圣杯', en: 'Chalice of Immortality', ja: '永生の聖杯' },
+  abyss_pickaxe: { zh: '深渊破壁镐', en: 'Abyssal Breaching Pick', ja: '深淵の破壁ツルハシ' },
   sword_godslayer: { zh: '弑神圣剑', en: 'Godslayer Blade', ja: '神殺しの聖剣' },
   shield_eternal: { zh: '永恒星盾', en: 'Eternal Star Shield', ja: '永遠の星盾' },
 };
@@ -183,8 +184,11 @@ export const FLOOR_META_I18N: Record<number, { name: Tr; subtitle: Tr }> = {
   26: { name: { zh: '最终圣域', en: 'Final Sanctum', ja: '最終聖域' }, subtitle: { zh: '血影决战', en: 'Final Showdown', ja: '最終決戦' } },
   27: { name: { zh: '地下 B1 层', en: 'B1F', ja: '地下 B1階' }, subtitle: { zh: '勇者营地', en: "Hero's Outpost", ja: '勇者の拠点' } },
   28: { name: { zh: '地下 B2 层', en: 'B2F', ja: '地下 B2階' }, subtitle: { zh: '勇者尸窖', en: 'Crypt of Fallen Heroes', ja: '勇者の屍窖' } },
-  29: { name: { zh: '地下 B3 层', en: 'B3F', ja: '地下 B3階' }, subtitle: { zh: '王之宝库', en: "The King's Treasury", ja: '王の宝庫' } },
-  30: { name: { zh: '地下 B4 层', en: 'B4F', ja: '地下 B4階' }, subtitle: { zh: '最初的梦魇', en: 'The First Nightmare', ja: '始まりの悪夢' } },
+  29: { name: { zh: '地下 B3 层', en: 'B3F', ja: '地下 B3階' }, subtitle: { zh: '断剑回廊', en: 'Corridor of Broken Blades', ja: '折れた剣の回廊' } },
+  30: { name: { zh: '地下 B4 层', en: 'B4F', ja: '地下 B4階' }, subtitle: { zh: '执念迷宫', en: 'Labyrinth of Obsession', ja: '執念の迷宮' } },
+  31: { name: { zh: '地下 B5 层', en: 'B5F', ja: '地下 B5階' }, subtitle: { zh: '王之宝库', en: "The King's Treasury", ja: '王の宝庫' } },
+  32: { name: { zh: '地下 B6 层', en: 'B6F', ja: '地下 B6階' }, subtitle: { zh: '轮回长廊', en: 'Gallery of Recurrence', ja: '輪廻の回廊' } },
+  33: { name: { zh: '地下 B7 层', en: 'B7F', ja: '地下 B7階' }, subtitle: { zh: '最初的梦魇', en: 'The First Nightmare', ja: '始まりの悪夢' } },
 };
 
 export function getFloorText(floor: number, lang: Language = currentLanguage): { name: string; subtitle: string; code: string } {
@@ -461,10 +465,12 @@ export function translateRuntimeMessage(raw: string, lang: Language = currentLan
     [/^缺少红钥匙！?$/, 'Need a Red Key!', '赤の鍵が足りない！'],
     [/^深渊秘钥 黄\+3 蓝\+2 红\+1$/, 'Abyssal Keys Y+3 B+2 R+1', '深淵の鍵 黄+3 青+2 赤+1'],
     [/^黄钥匙 \+3 · 蓝钥匙 \+2 · 红钥匙 \+1$/, 'Keys: Y+3 · B+2 · R+1', '黄鍵 +3・青鍵 +2・赤鍵 +1'],
-    [/^永生圣杯 血×2 攻防\+100$/, 'Chalice HP×2 ATK/DEF+100', '永生の聖杯 HP×2 攻防+100'],
-    [/^当前生命 ×2 · 攻防 \+100$/, 'HP ×2 · ATK/DEF +100', '現在HP×2・攻防+100'],
+    [/^永生圣杯 血×2 攻防\+80$/, 'Chalice HP×2 ATK/DEF+80', '永生の聖杯 HP×2 攻防+80'],
+    [/^当前生命 ×2 · 攻防 \+80$/, 'HP ×2 · ATK/DEF +80', '現在HP×2・攻防+80'],
     [/^真公主已获救！塔顶深处传来古老铁门震颤的回响……$/, 'True Princess rescued! The ancient iron gate at the top of the tower trembles…', '真の姫を救出した！ 塔の頂の奥から古の鉄扉が震える響きが伝わる……'],
     [/^真公主已获救！$/, 'True Princess Rescued!', '真の姫を救出！'],
+    [/^获得深渊破壁镐！$/, 'Obtained Abyssal Breaching Pick!', '深淵の破壁ツルハシを入手！'],
+    [/^交回 B5F 小偷开启王之宝库$/, 'Bring to B5F Thief to open King’s Treasury', 'B5階の盗賊に渡して王の宝庫を開く'],
     [/^全钥匙\s*\+1$/, 'All Keys +1', '全鍵 +1'],
     [/^圣水\s*[·・]?\s*生命翻倍！?$/, 'Holy Water · HP ×2!', '聖水・HP2倍！'],
     [/^圣水\s*HP×2！?$/, 'Holy Water HP×2!', '聖水 HP×2！'],

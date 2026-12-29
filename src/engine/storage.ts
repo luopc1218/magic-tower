@@ -36,7 +36,7 @@ function isValidGrid(grid: unknown): grid is TileCell[][] {
   );
 }
 
-const MAX_FLOOR = 30; // 0..26F + B1F..B4F (27..30)
+const MAX_FLOOR = 33; // 0..26F + B1F..B7F (27..33)
 
 function hasEntity(grid: TileCell[][] | undefined, kind: TileCell['kind'], id?: string): boolean {
   if (!grid) return false;
@@ -84,18 +84,34 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
     }
   }
 
-  // 向下兼容旧版 3 层地下室存档（旧 27/28/29 = 尸窖/宝库/梦魇 -> 顺延到新 28/29/30，并插入全新 27 = B1F 勇者营地）
+  // 向下兼容旧版 3 层 / 4 层地下室存档 -> 平滑迁移到 7 层结构（27:B1营地 28:B2尸窖 29:B3回廊 30:B4迷宫 31:B5宝库 32:B6长廊 33:B7梦魇）
   const isLegacy3FloorBasement =
     !hasEntity(floors[27], 'shop_center') &&
     (hasEntity(floors[27], 'monster', 'm_33') || hasEntity(floors[28], 'npc', 'thief') || hasEntity(floors[29], 'npc', 'princess'));
+  const isLegacy4FloorBasement =
+    !isLegacy3FloorBasement &&
+    (hasEntity(floors[29], 'npc', 'thief') || hasEntity(floors[30], 'npc', 'princess')) &&
+    !hasEntity(floors[31], 'npc', 'thief');
+
   if (isLegacy3FloorBasement) {
-    floors[30] = floors[29];
-    floors[29] = floors[28];
+    floors[33] = floors[29];
+    floors[32] = freshFloors[32];
+    floors[31] = floors[28];
+    floors[30] = freshFloors[30];
+    floors[29] = freshFloors[29];
     floors[28] = floors[27];
     floors[27] = freshFloors[27];
-    if (currentFloor >= 27 && currentFloor <= 29) {
-      currentFloor += 1;
-    }
+    if (currentFloor === 29) currentFloor = 33;
+    else if (currentFloor === 28) currentFloor = 31;
+    else if (currentFloor === 27) currentFloor = 28;
+  } else if (isLegacy4FloorBasement) {
+    floors[33] = floors[30];
+    floors[32] = freshFloors[32];
+    floors[31] = floors[29];
+    floors[30] = freshFloors[30];
+    floors[29] = freshFloors[29];
+    if (currentFloor === 30) currentFloor = 33;
+    else if (currentFloor === 29) currentFloor = 31;
   }
 
   // 修复旧版 B1F 入口被 (4..6, 2) 祭坛堵死的布局（直接替换为新版宽敞营地地图，原入口 (4..6,1) 仍为可通行空地）
@@ -106,7 +122,7 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
     floors[27] = freshFloors[27];
   }
 
-  // 地下室 B1F-B4F 旧道具自动升级为专属深渊新道具（兼容所有旧存档）
+  // 地下室 B1F-B7F 旧道具自动升级为专属深渊新道具（兼容所有旧存档）
   const basementItemUpgrade: Record<string, string> = {
     gold_bar: 'abyss_chest_gold',
     key_yellow: 'abyss_keyring',
@@ -115,7 +131,7 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
     key_bundle: 'abyss_keyring',
     holy_water: 'abyss_chalice',
   };
-  for (let bf = 27; bf <= 30; bf++) {
+  for (let bf = 27; bf <= 33; bf++) {
     const grid = floors[bf];
     if (!grid) continue;
     for (let y = 0; y < 11; y++) {
@@ -175,12 +191,12 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
 
   const basementCleared =
     Boolean(fl.basementCleared) ||
-    (visitedFloors.includes(30) && !hasEntity(floors[30], 'npc', 'princess'));
+    (visitedFloors.includes(33) && !hasEntity(floors[33], 'npc', 'princess'));
 
   const b2fThiefDone =
     Boolean(fl.b2fThiefDone) ||
-    floors[29]?.[4]?.[3]?.kind === 'floor' ||
-    floors[29]?.[4]?.[7]?.kind === 'floor';
+    floors[31]?.[4]?.[3]?.kind === 'floor' ||
+    floors[31]?.[4]?.[7]?.kind === 'floor';
 
   const thief2fOpened = Boolean(fl.thief2fOpened) || floors[2]?.[6]?.[1]?.kind === 'floor';
   const thief18fOpened = Boolean(fl.thief18fOpened) || floors[18]?.[8]?.[5]?.kind === 'floor';
@@ -218,9 +234,9 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
     if (floors[0]?.[9]?.[5]) floors[0][9][5] = { kind: 'stairs_down', dir: 'up' };
     if (floors[26]?.[10]?.[5]) floors[26][10][5] = { kind: 'stairs_down', dir: 'up' };
   }
-  if (b2fThiefDone && floors[29]) {
-    if (floors[29][4]?.[3]) floors[29][4][3] = { kind: 'floor' };
-    if (floors[29][4]?.[7]) floors[29][4][7] = { kind: 'floor' };
+  if (b2fThiefDone && floors[31]) {
+    if (floors[31][4]?.[3]) floors[31][4][3] = { kind: 'floor' };
+    if (floors[31][4]?.[7]) floors[31][4][7] = { kind: 'floor' };
   }
 
   let heroX = clampedFromLegacyBasement ? 5 : safeInt(h.x, 5, 0, 10);
@@ -249,6 +265,7 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
       hasFlyer: Boolean(h.hasFlyer),
       hasCross: Boolean(h.hasCross),
       hasHammer: Boolean(h.hasHammer),
+      hasAbyssPickaxe: Boolean(h.hasAbyssPickaxe),
       hasMysteryRelic,
       hasIceWand,
       hasFireWand,

@@ -131,10 +131,15 @@ const EN_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: 'Princess', sprite: 'princess', text: 'You truly kept your word… and returned to me safely! Thank you, my hero!' },
     { speaker: 'Princess', sprite: 'princess', text: 'Come, let us leave this nightmarish spire—the bells of the capital await our triumphant return!' },
   ],
+  b5f_thief_need_pick: [
+    { speaker: 'Thief', sprite: 'thief', text: 'Yo, didn’t expect you to make it down here! See those thick obsidian walls on both sides? Behind them lies the legendary [King’s Treasury]!' },
+    { speaker: 'Thief', sprite: 'thief', text: 'Too bad my usual tools can’t even scratch this stone… Word is an [Abyssal Breaching Pick] is guarded behind a tough elite past the Red Door on B6F.' },
+    { speaker: 'Thief', sprite: 'thief', text: 'Go grab that pickaxe on B6F and bring it back to me—I’ll smash both treasury walls wide open for you!' },
+  ],
   b2f_thief_treasury: [
-    { speaker: 'Thief', sprite: 'thief', text: 'Yo, I knew you’d sniff your way down here! Don’t ask how I got here—I’ve had my eyes on the legendary [King’s Treasury] for ages!' },
-    { speaker: 'Thief', sprite: 'thief', text: 'Behind both stone walls sit royal god-tier relics sealed for generations—for old times’ sake, I’ll smash both walls open for you!' },
-    { speaker: 'Thief', sprite: 'thief', text: 'Grab everything you need and head down. B4F below gives me the chills—you’re on your own from here!' },
+    { speaker: 'Thief', sprite: 'thief', text: 'No way, you actually pried the [Abyssal Breaching Pick] away from those B6F monsters! Step back and watch a master at work—!' },
+    { speaker: 'Thief', sprite: 'thief', text: 'BOOM!! Both walls of the [King’s Treasury] are wide open! The Godslayer Blade, Eternal Star Shield, and royal relics are all yours!' },
+    { speaker: 'Thief', sprite: 'thief', text: 'Grab everything you need and head down. The deeper floors below give me the chills—you’re on your own from here!' },
   ],
   b2f_thief_repeat: [
     { speaker: 'Thief', sprite: 'thief', text: 'I already smashed open both walls of the [King’s Treasury]. Take whatever relics you need—the rest is up to you!' },
@@ -294,10 +299,15 @@ const JA_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: '姫', sprite: 'princess', text: '本当に約束を守って……無事に帰ってきてくださったのですね！ ありがとうございます、勇者様！' },
     { speaker: '姫', sprite: 'princess', text: 'さあ、悪夢のようなこの塔を後にしましょう——王都の鐘が、英雄の凱旋を待っています！' },
   ],
+  b5f_thief_need_pick: [
+    { speaker: '盗賊', sprite: 'thief', text: 'よお、まさかあんたもここまで降りてくるとはな！ 左右の分厚い黒曜石の壁が見えるか？ あの向こうが伝説の【王の宝庫】だ！' },
+    { speaker: '盗賊', sprite: 'thief', text: 'あいにく俺の道具じゃ歯が立たねえ……下のB6階の赤扉の奥、強敵の後ろに【深淵の破壁ツルハシ】が隠されてるって噂だぜ。' },
+    { speaker: '盗賊', sprite: 'thief', text: '先にB6階でそのツルハシを奪って持ってきてくれ。そしたら左右の宝庫の壁をまとめてぶち抜いてやるよ！' },
+  ],
   b2f_thief_treasury: [
-    { speaker: '盗賊', sprite: 'thief', text: 'よお、あんたならここまで嗅ぎつけてくると思ってたぜ！ どうやって降りたかは聞くなよ、俺はずっと伝説の【王の宝庫】を狙ってたんだ！' },
-    { speaker: '盗賊', sprite: 'thief', text: '左右の石壁の向こうには王家秘蔵の神装と秘宝が眠ってる——俺たちの仲だ、両方の壁をぶち抜いて開けてやるよ！' },
-    { speaker: '盗賊', sprite: 'thief', text: '宝庫の装備を回収したら下へ進みな。下のB4階は背筋が凍るほどヤバい気配がする……俺はここまでだぜ！' },
+    { speaker: '盗賊', sprite: 'thief', text: 'すげえな、本当にB6階の化け物どもから【深淵の破壁ツルハシ】を奪ってきたのか！ ほら、俺の腕前を見てな——！' },
+    { speaker: '盗賊', sprite: 'thief', text: 'ドゴォン！！ よっしゃ、左右の【王の宝庫】の壁をぶち抜いたぜ！ 神殺しの聖剣も永遠の星盾も、全部あんたのもんだ！' },
+    { speaker: '盗賊', sprite: 'thief', text: '宝庫の装備を回収したら下へ進みな。この先の深層は背筋が凍るほどヤバい気配がする……俺はここまでだぜ！' },
   ],
   b2f_thief_repeat: [
     { speaker: '盗賊', sprite: 'thief', text: '左右の【王の宝庫】の壁はもうぶち抜いておいたぜ！ 中の神装は好きに持っていって、残りは頼んだぞ！' },

@@ -1,13 +1,17 @@
 import { Direction, FloorDef, TileCell } from '../types/game';
 
 /**
- * 隐藏终章：塔底 3 层地下室（内部编号 27..29，界面显示 B1F..B3F）
- * 触发方式：26F 击败太古魔龙后，不找 18F 假公主，回到 0F 出生格 (5, 9) 踏入出现的楼梯。
+ * 隐藏终章：塔底 7 层地下室（内部编号 27..33，界面显示 B1F..B7F）
+ * 触发方式：26F 击败深渊血影后，不找 18F 假公主，回到 0F 出生格 (5, 9) 踏入出现的楼梯。
  *
  * 设计：
- * - B1F：勇者尸窖 — 一本道主廊 + 4 处奖品分叉，大量高经验精英尸骸傀儡喂经验；
- * - B2F：王之宝库 — 遇到小偷（地下唯一对话），凿开左右封墙开启藏有大量神装与大飞羽的王之宝库；
- * - B3F：最初的梦魇 — 星海直桥尽头击杀 3x3「最初的勇者之梦魇」，无台词直接上前救出最北端真公主真正通关！
+ * - B1F (27)：勇者营地 — 残火营地，汇聚全部商人（高级祭坛/高级经验老人/钥匙买商/钥匙卖商）与精简起步补给；
+ * - B2F (28)：勇者尸窖 — 四室对称布局，低阶尸骸可直接击杀发育，高防精英把守金库引导先回 B1F 加点；
+ * - B3F (29)：断剑回廊 — 环形回廊 + 内殿蓝门精英室 + 暗墙捷径；
+ * - B4F (30)：执念迷宫 — 四象限迷宫 + 红门宝库，破防高阶尸傀方可通往王之宝库；
+ * - B5F (31)：王之宝库 — 中央遇小偷(T)，凿开左右封墙开启藏有弑神圣剑、永恒星盾与永生圣杯的王之宝库；
+ * - B6F (32)：轮回长廊 — 终极战前试炼长廊 + 双暗墙捷径 + 红蓝门补给室；
+ * - B7F (33)：最初的梦魇 — 星海直桥尽头击杀 3x3「最初的勇者之梦魇」（略弱于 26F 魔龙），救出最北端真公主！
  */
 interface RawBasementFloor {
   floor: number;
@@ -20,7 +24,7 @@ interface RawBasementFloor {
 }
 
 const RAW_BASEMENT: RawBasementFloor[] = [
-  // B1F (27): 勇者营地 — 伙伴临时营地，汇聚全部商人（高级祭坛/高级经验老人/钥匙买商/钥匙卖商）与精简起步补给
+  // B1F (27): 勇者营地
   {
     floor: 27,
     name: '地下 B1 层',
@@ -30,7 +34,7 @@ const RAW_BASEMENT: RawBasementFloor[] = [
     downSpawn: { x: 5, y: 9 },
     rows: [
       '#####U#####',
-      '#K.......K#',
+      '#K........#',
       '#.........#',
       '#...LCQ...#',
       '#.........#',
@@ -42,7 +46,7 @@ const RAW_BASEMENT: RawBasementFloor[] = [
       '#####D#####',
     ],
   },
-  // B2F (28): 勇者尸窖 — 精英怪喂经验 + 4 处严格夹道奖品分叉
+  // B2F (28): 勇者尸窖 — 四室对称布局，m_33/m_34 可先发育，m_35 (防4700) 引导回营地加点后再攻金库
   {
     floor: 28,
     name: '地下 B2 层',
@@ -52,22 +56,66 @@ const RAW_BASEMENT: RawBasementFloor[] = [
     downSpawn: { x: 5, y: 9 },
     rows: [
       '#####U#####',
-      '#####.#####',
-      '#a12Y1Y21d#',
-      '#p###2###K#',
-      '#####2#####',
-      '#####B#####',
-      '#####3#####',
-      '#K23Y3Y32p#',
-      '#a###3###d#',
-      '#####.#####',
+      '#a1.....1d#',
+      '#p#Y###Y#p#',
+      '#1...2...1#',
+      '###Y#2#Y###',
+      '#g3B...B3g#',
+      '###Y#2#Y###',
+      '#K2..3..2.#',
+      '#a#Y###Y#d#',
+      '##p.....p##',
       '#####D#####',
     ],
   },
-  // B3F (29): 王之宝库 — 中央遇小偷(T)，对话后凿开 (3,4) 与 (7,4) 墙体开启左右「王之宝库」
+  // B3F (29): 断剑回廊 — 环形回廊 + 内殿蓝门 m_36 (防5200) 精英室 + 南侧暗墙捷径 (F)
   {
     floor: 29,
     name: '地下 B3 层',
+    subtitle: '断剑回廊',
+    theme: 'crypt',
+    upSpawn: { x: 5, y: 1 },
+    downSpawn: { x: 5, y: 9 },
+    rows: [
+      '#####U#####',
+      '#.2.....2g#',
+      '#.###Y###.#',
+      '#2#a4.4d#2#',
+      '#Y#p#B#p#Y#',
+      '#3..3.3..3#',
+      '#Y###Y###Y#',
+      '#3#d3.3a#3#',
+      '#.###F###.#',
+      '#p3.....3.#',
+      '#####D#####',
+    ],
+  },
+  // B4F (30): 执念迷宫 — 四象限迷宫 + 红门高收益宝库 + m_37 (防5700) 守关阶梯
+  {
+    floor: 30,
+    name: '地下 B4 层',
+    subtitle: '执念迷宫',
+    theme: 'dungeon',
+    upSpawn: { x: 5, y: 1 },
+    downSpawn: { x: 5, y: 9 },
+    rows: [
+      '#####U#####',
+      '#a3.....3d#',
+      '#Y###Y###Y#',
+      '#34..4..43#',
+      '###B#4#B###',
+      '#g5R...R5g#',
+      '###Y#5#Y###',
+      '#K4..4..4.#',
+      '#p#Y###Y#p#',
+      '##4.....4##',
+      '#####D#####',
+    ],
+  },
+  // B5F (31): 王之宝库 — 中央遇小偷(T)，对话后凿开 (3,4) 与 (7,4) 墙体开启左右「王之宝库」
+  {
+    floor: 31,
+    name: '地下 B5 层',
     subtitle: '王之宝库',
     theme: 'sanctum',
     upSpawn: { x: 5, y: 1 },
@@ -76,20 +124,42 @@ const RAW_BASEMENT: RawBasementFloor[] = [
       '#####U#####',
       '#####.#####',
       '#Wa#444#dS#',
-      '#Hp#.#.#pK#',
-      '#aa#.T.#dK#',
+      '#Hp#.#.#p.#',
+      '#a4#.T.#5d#',
       '####.5.####',
       '#####B#####',
-      '#K45Y5Y54g#',
+      '#.45Y5Y54g#',
       '#p###5###p#',
       '#####.#####',
       '#####D#####',
     ],
   },
-  // B4F (30): 最初的梦魇 — 战前精英补给密室 -> 3x3「最初的勇者之梦魇」 -> 最北端 (5,1) 真公主
+  // B6F (32): 轮回长廊 — 终极战前试炼长廊 + 红门高级怪后藏【深渊破壁镐(I)】 + 双暗墙 (F)
   {
-    floor: 30,
-    name: '地下 B4 层',
+    floor: 32,
+    name: '地下 B6 层',
+    subtitle: '轮回长廊',
+    theme: 'sanctum',
+    upSpawn: { x: 5, y: 1 },
+    downSpawn: { x: 5, y: 9 },
+    rows: [
+      '#####U#####',
+      '#g5.....5.#',
+      '#.#Y#I#Y#.#',
+      '#5#a.6.d#5#',
+      '#B###R###B#',
+      '#p6..6..6p#',
+      '#Y###Y###Y#',
+      '#5#p6.6p#5#',
+      '#.#F###F#.#',
+      '#a6.....6d#',
+      '#####D#####',
+    ],
+  },
+  // B7F (33): 最初的梦魇 — 战前精英补给密室 -> 3x3「最初的勇者之梦魇」 -> 最北端 (5,1) 真公主
+  {
+    floor: 33,
+    name: '地下 B7 层',
     subtitle: '最初的梦魇',
     theme: 'sanctum',
     upSpawn: { x: 5, y: 9 },
@@ -113,6 +183,7 @@ const RAW_BASEMENT: RawBasementFloor[] = [
 function parseCell(ch: string): TileCell {
   switch (ch) {
     case '#': return { kind: 'wall' };
+    case 'F': return { kind: 'fake_wall' };
     case '~': return { kind: 'lava' };
     case '*': return { kind: 'starry' };
     case 'Y': return { kind: 'door_yellow' };
@@ -129,6 +200,7 @@ function parseCell(ch: string): TileCell {
     case 'p': return { kind: 'item', id: 'potion_abyss' };
     case 'g': return { kind: 'item', id: 'abyss_chest_gold' };
     case 'H': return { kind: 'item', id: 'abyss_chalice' };
+    case 'I': return { kind: 'item', id: 'abyss_pickaxe' };
     case 'W': return { kind: 'item', id: 'sword_godslayer' };
     case 'S': return { kind: 'item', id: 'shield_eternal' };
     case 'E': return { kind: 'npc', id: 'elder' };

@@ -521,6 +521,7 @@ const ITEM_SPRITE_ALIAS: Record<string, string> = {
   abyss_chest_gold: 'i_abyss_gold',
   abyss_keyring: 'i_abyss_keyring',
   abyss_chalice: 'i_abyss_chalice',
+  abyss_pickaxe: 'i_abyss_pickaxe',
   sword_godslayer: 'i_sword_godslayer',
   shield_eternal: 'i_shield_eternal',
 };
