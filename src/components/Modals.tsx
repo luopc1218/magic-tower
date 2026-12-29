@@ -568,9 +568,10 @@ export const VictoryModal: React.FC<{
   monstersDefeated: number;
   playSeconds?: number;
   endingType: 'normal' | 'true' | 'secret';
-  onContinue: () => void;
+  disabled?: boolean;
+  onLoadSave: () => void;
   onRestart: () => void;
-}> = ({ hero, steps, monstersDefeated, playSeconds, endingType, onContinue, onRestart }) => {
+}> = ({ hero, steps, monstersDefeated, playSeconds, endingType, disabled, onLoadSave, onRestart }) => {
   const lang = useLang();
   const isSecret = endingType === 'secret';
   const isTrue = endingType === 'true';
@@ -579,18 +580,19 @@ export const VictoryModal: React.FC<{
   const rank = isSecret || score >= 150000 ? 'SSS' : score >= 80000 ? 'S' : score >= 45000 ? 'A' : 'B';
 
   useEffect(() => {
+    if (disabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter') {
         e.preventDefault();
         onRestart();
-      } else if (e.key === 'Escape' || e.key === ' ') {
+      } else if (e.key === 'Escape' || e.key.toLowerCase() === 'l') {
         e.preventDefault();
-        onContinue();
+        onLoadSave();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onContinue, onRestart]);
+  }, [disabled, onLoadSave, onRestart]);
 
   return (
     <div className="modal-backdrop">
@@ -665,8 +667,8 @@ export const VictoryModal: React.FC<{
           <button type="button" className="victory-btn primary" onClick={onRestart}>
             {tr(UI.btnRestart, lang)}<span className="pc-only"> (Enter)</span>
           </button>
-          <button type="button" className="victory-btn" onClick={onContinue}>
-            {tr(UI.btnContinueExplore, lang)}<span className="pc-only"> (Esc)</span>
+          <button type="button" className="victory-btn" onClick={onLoadSave}>
+            {tr(UI.loadSave, lang)}<span className="pc-only"> (Esc)</span>
           </button>
         </div>
       </div>

@@ -249,9 +249,9 @@ export default function App() {
     sound.playFloorBgm(targetFloor);
   }, [inTitle, titleEntered, inPrologue, game.currentFloor]);
 
-  // 每次状态变更自动持久化，确保刷新页面点击“继续游戏”100% 精确还原现场
+  // 每次状态变更自动持久化，确保刷新页面点击“继续游戏”100% 精确还原现场（已触发通关结局后不覆写自动存档）
   useEffect(() => {
-    if (!inTitle) {
+    if (!inTitle && !game.flags.gameCleared) {
       saveAutoSnapshot(game);
     }
   }, [game, inTitle]);
@@ -415,10 +415,9 @@ export default function App() {
             currentIndex: 0,
           });
         } else {
-          // 对齐原版 mt_LastGame_ID == 0：未获得 16F 冰之灵杖，击败冥灵魔王直接进入 21F 普通结局
+          // 对齐原版 mt_LastGame_ID == 0：未获得 16F 冰之灵杖，击败冥灵魔王直接进入 21F 普通结局（不覆写自动存档以免刷新绕过结算）
           next.flags.finalBossDefeated = true;
           next.flags.gameCleared = true;
-          saveAutoSnapshot(next);
           setDialogue({
             lines: V112_DIALOGUES.boss_21f_normal_end,
             currentIndex: 0,
@@ -436,7 +435,6 @@ export default function App() {
         next.flags.finalBossDefeated = true;
         next.flags.gameCleared = true;
         sound.bossVictory();
-        saveAutoSnapshot(next);
         setDialogue({
           lines: V112_DIALOGUES.ending_normal_shadow,
           currentIndex: 0,
@@ -548,13 +546,7 @@ export default function App() {
         heldKeysRef.current = [];
         setGame({ ...prev, hero: { ...prev.hero, facing } });
         sound.uiConfirm();
-        setActiveShop(
-          prev.currentFloor === 30
-            ? 'abyss_altar_b4f'
-            : prev.currentFloor === 11
-              ? 'gold_altar_11f'
-              : 'gold_altar_3f'
-        );
+        setActiveShop(prev.currentFloor === 11 ? 'gold_altar_11f' : 'gold_altar_3f');
         return false;
       }
 
@@ -709,7 +701,12 @@ export default function App() {
               });
             }
           } else if (fl === 22) {
-            if (prev.hero.hasIceWand && prev.hero.hasFireWand && prev.hero.hasHeartWand) {
+            if (prev.flags.dragonDefeated) {
+              setDialogue({
+                lines: V112_DIALOGUES.fairy_22f_after_dragon,
+                currentIndex: 0,
+              });
+            } else if (prev.hero.hasIceWand && prev.hero.hasFireWand && prev.hero.hasHeartWand) {
               setDialogue({
                 lines: prev.flags.dragonAwakened
                   ? V112_DIALOGUES.fairy_22f_dragon_ready
@@ -766,13 +763,12 @@ export default function App() {
 
         if (npcType === 'princess') {
           if (fl === 29) {
-            // B3F 真正公主：无台词直接真正通关！
+            // B3F 真正公主：无台词直接真正通关（不覆写自动存档以免刷新绕过结算）
             const next = deepCloneSnapshot(prev);
             next.flags.finalBossDefeated = true;
             next.flags.gameCleared = true;
             sound.bossVictory();
             setGame(next);
-            saveAutoSnapshot(next);
             setShowVictory('secret');
             return false;
           }
@@ -781,6 +777,13 @@ export default function App() {
               lines: V112_DIALOGUES.ending_true_dragon,
               currentIndex: 0,
               onCompleteAction: 'show_victory_true',
+            });
+            return false;
+          }
+          if (fl === 18 && prev.flags.princessMet) {
+            setDialogue({
+              lines: V112_DIALOGUES.princess_18f_repeat,
+              currentIndex: 0,
             });
             return false;
           }
@@ -793,14 +796,6 @@ export default function App() {
         }
 
         if (npcType === 'elder') {
-          if (fl === 29) {
-            setDialogue({
-              lines: prev.flags.b3fElderDone ? V112_DIALOGUES.b3f_elder_repeat : V112_DIALOGUES.b3f_elder,
-              currentIndex: 0,
-              onCompleteAction: prev.flags.b3fElderDone ? undefined : 'b3f_elder_done',
-            });
-            return false;
-          }
           if (fl === 2) {
             setDialogue({
               lines: V112_DIALOGUES.elder_2f_sword,
@@ -1111,33 +1106,33 @@ export default function App() {
             spawnFloat(nx, ny, '获得心之灵杖！', '#f472b6');
             break;
           case 'gem_abyss_red':
-            next.hero.atk += 300;
+            next.hero.atk += 220;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊血晶 攻+300', '#f87171');
+            spawnFloat(nx, ny, '深渊血晶 攻+220', '#f87171');
             break;
           case 'gem_abyss_blue':
-            next.hero.def += 300;
+            next.hero.def += 220;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊寒晶 防+300', '#60a5fa');
+            spawnFloat(nx, ny, '深渊寒晶 防+220', '#60a5fa');
             break;
           case 'potion_abyss':
-            next.hero.hp += 50000;
+            next.hero.hp += 35000;
             sound.drinkPotion();
-            spawnFloat(nx, ny, '圣魂灵液 血+50000', '#38bdf8');
+            spawnFloat(nx, ny, '圣魂灵液 血+35000', '#38bdf8');
             break;
           case 'sword_godslayer':
-            next.hero.atk += 1600;
+            next.hero.atk += 1200;
             next.hero.weaponTier = 5;
-            next.hero.weaponName = '弑神圣剑 (+1600)';
+            next.hero.weaponName = '弑神圣剑 (+1200)';
             sound.equip();
-            spawnFloat(nx, ny, '弑神圣剑 攻+1600', '#fbbf24');
+            spawnFloat(nx, ny, '弑神圣剑 攻+1200', '#fbbf24');
             break;
           case 'shield_eternal':
-            next.hero.def += 1600;
+            next.hero.def += 1200;
             next.hero.shieldTier = 5;
-            next.hero.shieldName = '永恒星盾 (+1600)';
+            next.hero.shieldName = '永恒星盾 (+1200)';
             sound.equip();
-            spawnFloat(nx, ny, '永恒星盾 防+1600', '#e879f9');
+            spawnFloat(nx, ny, '永恒星盾 防+1200', '#e879f9');
             break;
         }
 
@@ -1326,6 +1321,10 @@ export default function App() {
       next.floors[18][8][5] = { kind: 'floor' };
       next.floors[18][9][5] = { kind: 'floor' };
       next.floors[18][5][5] = { kind: 'floor' };
+      // 小偷兑现诺言后离开 4F（后续将在 B2F 王之宝库重逢）
+      if (next.floors[4]?.[0]?.[5]?.kind === 'npc') {
+        next.floors[4][0][5] = { kind: 'floor' };
+      }
       sound.secret();
       setToast('小偷用星光神榔凿开了第 18 层公主房间的隐藏通道！');
     } else if (action === 'elder_2f_steel_sword') {
@@ -1375,14 +1374,12 @@ export default function App() {
       next.flags.finalBossDefeated = true;
       next.flags.gameCleared = true;
       setGame(next);
-      saveAutoSnapshot(next);
       setShowVictory('true');
       return;
     } else if (action === 'show_victory_secret') {
       next.flags.finalBossDefeated = true;
       next.flags.gameCleared = true;
       setGame(next);
-      saveAutoSnapshot(next);
       setShowVictory('secret');
       return;
     } else if (action === 'b2f_open_treasury') {
@@ -1391,16 +1388,6 @@ export default function App() {
       if (next.floors[28]?.[4]?.[7]) next.floors[28][4][7] = { kind: 'floor' };
       sound.secret();
       setToast('小偷凿开了左右两扇封墙，【王之宝库】已彻底开启！');
-    } else if (action === 'b3f_elder_done') {
-      next.flags.b3fElderDone = true;
-      sound.secret();
-    } else if (action === 'b5f_princess_shatter') {
-      next.flags.b5fPrincessDone = true;
-      if (next.floors[31]?.[4]?.[5]?.kind === 'npc') {
-        next.floors[31][4][5] = { kind: 'floor' };
-      }
-      sound.secret();
-      setToast('假面公主幻影碎裂消散，真相已昭然若揭！');
     } else if (action === 'enter_26f') {
       next.currentFloor = 26;
       next.hero.x = 5;
@@ -1570,8 +1557,14 @@ export default function App() {
       pushUndo(prev);
       const next = deepCloneSnapshot(prev);
       next.currentFloor = targetFloor;
-      next.hero.x = floorDef.upSpawn.x;
-      next.hero.y = floorDef.upSpawn.y;
+      // 若 0F 出生点 (5,9) 已开启通往 B1F 的隐藏下行楼梯，跳回 0F 时落在 (5,8) 避免直接踩在楼梯上重叠
+      if (targetFloor === 0 && (prev.flags.basementUnlocked || prev.flags.dragonDefeated)) {
+        next.hero.x = 5;
+        next.hero.y = 8;
+      } else {
+        next.hero.x = floorDef.upSpawn.x;
+        next.hero.y = floorDef.upSpawn.y;
+      }
       const isFirstVisit = !next.flags.visitedFloors.includes(targetFloor);
       if (isFirstVisit) {
         next.flags.visitedFloors = [...next.flags.visitedFloors, targetFloor];
@@ -2201,32 +2194,6 @@ export default function App() {
         />
       )}
 
-      {showSaveLoad && (
-        <SaveLoadModal
-          slots={saveSlots}
-          allowSave={true}
-          onSave={(slot) => {
-            saveToSlot(slot, game);
-            setSaveSlots(listSaveSlots(5));
-            sound.saveLoad();
-            setToast(`已存入存档 #${slot}`);
-          }}
-          onLoad={(slot) => {
-            const loaded = loadFromSlot(slot);
-            if (loaded) {
-              setHeroMotion(null);
-              setActiveBattle(null);
-              setGame(ensureAllFloors(loaded));
-              setUndoStack([]);
-              setShowSaveLoad(false);
-              sound.saveLoad();
-              setToast(`已读取存档 #${slot}`);
-            }
-          }}
-          onClose={() => setShowSaveLoad(false)}
-        />
-      )}
-
       {showSettings && (
         <SettingsModal
           settings={settings}
@@ -2242,8 +2209,43 @@ export default function App() {
           monstersDefeated={game.flags.monstersDefeated}
           playSeconds={game.flags.playSeconds ?? 0}
           endingType={showVictory}
-          onContinue={() => setShowVictory(null)}
+          disabled={showSaveLoad}
+          onLoadSave={() => {
+            setSaveSlots(listSaveSlots(5));
+            sound.uiConfirm();
+            setShowSaveLoad(true);
+          }}
           onRestart={handleRestart}
+        />
+      )}
+
+      {showSaveLoad && (
+        <SaveLoadModal
+          slots={saveSlots}
+          allowSave={!showVictory}
+          onSave={(slot) => {
+            saveToSlot(slot, game);
+            setSaveSlots(listSaveSlots(5));
+            sound.saveLoad();
+            setToast(`已存入存档 #${slot}`);
+          }}
+          onLoad={(slot) => {
+            const loaded = loadFromSlot(slot);
+            if (loaded) {
+              setHeroMotion(null);
+              setActiveBattle(null);
+              setDialogue(null);
+              setActiveShop(null);
+              setShowVictory(null);
+              setGame(ensureAllFloors(loaded));
+              setUndoStack([]);
+              setShowSaveLoad(false);
+              sound.saveLoad();
+              sound.playFloorBgm(loaded.currentFloor);
+              setToast(`已读取存档 #${slot}`);
+            }
+          }}
+          onClose={() => setShowSaveLoad(false)}
         />
       )}
     </div>

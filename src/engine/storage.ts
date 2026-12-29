@@ -38,8 +38,20 @@ function isValidGrid(grid: unknown): grid is TileCell[][] {
 
 const MAX_FLOOR = 29; // 0..26F + B1F..B3F (27..29)
 
+function hasEntity(grid: TileCell[][] | undefined, kind: TileCell['kind'], id?: string): boolean {
+  if (!grid) return false;
+  for (let y = 0; y < 11; y++) {
+    for (let x = 0; x < 11; x++) {
+      const c = grid[y]?.[x];
+      if (!c) continue;
+      if (c.kind === kind && (id === undefined || c.id === id)) return true;
+    }
+  }
+  return false;
+}
+
 /**
- * 严格校验并修复存档快照，杜绝刷新继续游戏或跨版本读档时出现坐标错位、楼层缺失、剧情节点丢失或断链
+ * 严格校验并修复存档快照（双向自愈：地图状态 ↔ 剧情节点），完整兼容所有旧版本存档，杜绝跨版本读档错位或剧情断链
  */
 export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -48,7 +60,11 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
     return null;
   }
 
-  const currentFloor = safeInt(s.currentFloor, 0, 0, MAX_FLOOR);
+  const rawCurFloor = typeof s.currentFloor === 'number' && Number.isFinite(s.currentFloor)
+    ? Math.floor(s.currentFloor)
+    : 0;
+  const clampedFromLegacyBasement = rawCurFloor > MAX_FLOOR;
+  const currentFloor = safeInt(rawCurFloor, 0, 0, MAX_FLOOR);
   const rawFloors = s.floors as Record<string | number, unknown>;
   const freshFloors = cloneInitialFloors();
   const floors: Record<number, TileCell[][]> = {};
@@ -79,32 +95,58 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
   if (!visitedRaw.includes(currentFloor)) visitedRaw.push(currentFloor);
   const visitedFloors = Array.from(new Set(visitedRaw)).sort((a, b) => a - b);
 
-  const elder16Done = Boolean(fl.elder16Done);
+  // ===== 双向自愈 Phase 1：从旧存档地图实际状态反推可能缺失的剧情 Flag =====
+  const fairyIntroDone = Boolean(fl.fairyIntroDone) || floors[0]?.[8]?.[5]?.kind !== 'npc';
+  const elder16Done = Boolean(fl.elder16Done) || floors[16]?.[4]?.[4]?.kind !== 'npc';
   const hasIceWand = Boolean(h.hasIceWand);
-  // 兼容旧版存档自愈：如果已完成 16F 老人剧情但尚未唤醒冰之灵杖，自动补回曾被旧版 sanitize 丢失的神秘宝物
+  const hasFireWand = Boolean(h.hasFireWand);
+  const hasHeartWand = Boolean(h.hasHeartWand);
+  // 若旧存档已完成 16F 老人剧情但尚未唤醒冰之灵杖，自动补回曾被旧版 sanitize 丢失的神秘宝物
   const hasMysteryRelic = Boolean(h.hasMysteryRelic) || (elder16Done && !hasIceWand);
 
-  const boss21Defeated = Boolean(fl.boss21Defeated);
-  const dragonAwakened = Boolean(fl.dragonAwakened);
-  const dragonDefeated = Boolean(fl.dragonDefeated);
-  const basementUnlocked = Boolean(fl.basementUnlocked) || dragonDefeated;
-  const b2fThiefDone = Boolean(fl.b2fThiefDone);
+  const boss16Defeated = Boolean(fl.boss16Defeated) || !hasEntity(floors[16], 'monster', 'm_13');
+  const boss19Defeated = Boolean(fl.boss19Defeated) || !hasEntity(floors[19], 'monster', 'm_19');
+  const boss21Defeated = Boolean(fl.boss21Defeated) || !hasEntity(floors[21], 'monster', 'm_19');
 
-  // 剧情节点与地图机关一致性自愈，彻底防止多线交汇或跨版本读档断链
+  const dragonAwakened =
+    Boolean(fl.dragonAwakened) ||
+    hasEntity(floors[26], 'monster', 'm_32') ||
+    (hasIceWand && hasFireWand && hasHeartWand && !hasEntity(floors[24], 'door_iron'));
+
+  const dragonDefeated =
+    Boolean(fl.dragonDefeated) ||
+    (dragonAwakened && !hasEntity(floors[26], 'monster', 'm_32'));
+
+  const basementUnlocked =
+    Boolean(fl.basementUnlocked) ||
+    dragonDefeated ||
+    floors[0]?.[9]?.[5]?.kind === 'stairs_down';
+
+  const b2fThiefDone =
+    Boolean(fl.b2fThiefDone) ||
+    floors[28]?.[4]?.[3]?.kind === 'floor' ||
+    floors[28]?.[4]?.[7]?.kind === 'floor';
+
+  const thief2fOpened = Boolean(fl.thief2fOpened) || floors[2]?.[6]?.[1]?.kind === 'floor';
+  const thief18fOpened = Boolean(fl.thief18fOpened) || floors[18]?.[8]?.[5]?.kind === 'floor';
+  const princessMet = Boolean(fl.princessMet) || floors[18]?.[10]?.[10]?.kind === 'stairs_up';
+
+  // ===== 双向自愈 Phase 2：根据剧情 Flag 同步修复所有关键机关格 =====
   if (boss21Defeated && hasIceWand && floors[21]?.[0]?.[5]) {
     floors[21][0][5] = { kind: 'stairs_up' };
   }
-  if (Boolean(fl.thief2fOpened) && floors[2]) {
+  if (thief2fOpened && floors[2]) {
     if (floors[2][6]?.[1]) floors[2][6][1] = { kind: 'floor' };
     if (floors[2][7]?.[7]) floors[2][7][7] = { kind: 'floor' };
     if (floors[2][7]?.[9]) floors[2][7][9] = { kind: 'floor' };
   }
-  if (Boolean(fl.thief18fOpened) && floors[18]) {
+  if (thief18fOpened && floors[18]) {
     if (floors[18][8]?.[5]) floors[18][8][5] = { kind: 'floor' };
     if (floors[18][9]?.[5]) floors[18][9][5] = { kind: 'floor' };
     if (floors[18][5]?.[5]) floors[18][5][5] = { kind: 'floor' };
+    if (floors[4]?.[0]?.[5]?.kind === 'npc') floors[4][0][5] = { kind: 'floor' };
   }
-  if (Boolean(fl.princessMet) && floors[18]?.[10]?.[10]) {
+  if (princessMet && floors[18]?.[10]?.[10]) {
     floors[18][10][10] = { kind: 'stairs_up' };
   }
   if (dragonAwakened && !dragonDefeated && floors[26]) {
@@ -124,6 +166,13 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
   if (b2fThiefDone && floors[28]) {
     if (floors[28][4]?.[3]) floors[28][4][3] = { kind: 'floor' };
     if (floors[28][4]?.[7]) floors[28][4][7] = { kind: 'floor' };
+  }
+
+  let heroX = clampedFromLegacyBasement ? 5 : safeInt(h.x, 5, 0, 10);
+  let heroY = clampedFromLegacyBasement ? 1 : safeInt(h.y, 9, 0, 10);
+  // 若旧存档恰好停在 0F (5,9) 且该格升级后变为隐藏地下楼梯，自动微调至 (5,8) 避免重叠
+  if (currentFloor === 0 && basementUnlocked && heroX === 5 && heroY === 9) {
+    heroY = 8;
   }
 
   return {
@@ -147,24 +196,24 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
       hasHammer: Boolean(h.hasHammer),
       hasMysteryRelic,
       hasIceWand,
-      hasFireWand: Boolean(h.hasFireWand),
-      hasHeartWand: Boolean(h.hasHeartWand),
+      hasFireWand,
+      hasHeartWand,
       weaponTier: safeInt(h.weaponTier, 0, 0, 5),
       shieldTier: safeInt(h.shieldTier, 0, 0, 5),
       weaponName: typeof h.weaponName === 'string' ? h.weaponName : '空手',
       shieldName: typeof h.shieldName === 'string' ? h.shieldName : '无盾',
-      x: safeInt(h.x, 5, 0, 10),
-      y: safeInt(h.y, 9, 0, 10),
+      x: heroX,
+      y: heroY,
       facing,
     },
     flags: {
-      fairyIntroDone: Boolean(fl.fairyIntroDone),
+      fairyIntroDone,
       crossDelivered: Boolean(fl.crossDelivered),
-      thief2fOpened: Boolean(fl.thief2fOpened),
-      thief18fOpened: Boolean(fl.thief18fOpened),
-      princessMet: Boolean(fl.princessMet),
-      boss16Defeated: Boolean(fl.boss16Defeated),
-      boss19Defeated: Boolean(fl.boss19Defeated),
+      thief2fOpened,
+      thief18fOpened,
+      princessMet,
+      boss16Defeated,
+      boss19Defeated,
       boss21Defeated,
       finalBossDefeated: Boolean(fl.finalBossDefeated),
       elder15Bought: Boolean(fl.elder15Bought),
@@ -244,8 +293,9 @@ export function loadAutoSnapshot(): GameSnapshot | null {
   try {
     const raw = localStorage.getItem(AUTO_SAVE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredAutoSave;
-    if (parsed?.version !== SCHEMA_VERSION) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredAutoSave>;
+    // 兼容所有历史版本自动存档，交由 sanitizeSnapshot 统一迁移自愈
+    if (!parsed || typeof parsed !== 'object' || !parsed.snapshot) return null;
     return sanitizeSnapshot(parsed.snapshot);
   } catch {
     return null;

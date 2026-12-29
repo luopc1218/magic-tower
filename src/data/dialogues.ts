@@ -92,6 +92,16 @@ export const V112_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: '公主', sprite: 'princess', text: '我已经启动了这间密室的机关，本层东南角出现了通往【第 19 层】的隐藏阶梯。一定要活着回来接我，勇士！' },
   ],
 
+  // 18F 公主（已开启 19F 楼梯后再次对话）
+  princess_18f_repeat: [
+    { speaker: '公主', sprite: 'princess', text: '通往第 19 层的阶梯已经开启了。大魔王仍在塔顶，勇士一定要平安回来接我！' },
+  ],
+
+  // 22F 仙子（击败 26F 魔龙后再回来对话）
+  fairy_22f_after_dragon: [
+    { speaker: '仙子', sprite: 'fairy', text: '太古魔龙已经被你彻底击败了！现在可以回第 18 层接出公主，结束这场漫长的噩梦了。' },
+  ],
+
   // 21F 冥灵魔王战败（未持有 16F 冰之灵杖 -> 对齐原版 mt_LastGame_ID == 0 直接触发 21F 普通结局）
   boss_21f_normal_end: [
     { speaker: '冥灵魔王', sprite: 'boss', text: '呃啊……狂妄的人类！本王竟会败在你的剑下……' },

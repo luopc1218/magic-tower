@@ -68,6 +68,12 @@ const EN_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: 'Hero', sprite: 'hero', text: 'He’s just above us? Then I will go end him once and for all!' },
     { speaker: 'Princess', sprite: 'princess', text: 'I triggered the hidden switch in this room—a secret staircase to [19F] has opened in the southeast corner. Please come back alive!' },
   ],
+  princess_18f_repeat: [
+    { speaker: 'Princess', sprite: 'princess', text: 'The hidden stairs to 19F are open. The Demon King still waits above—please come back safely!' },
+  ],
+  fairy_22f_after_dragon: [
+    { speaker: 'Fairy', sprite: 'fairy', text: 'You have vanquished the Ancient Dragon! Return to 18F to escort the Princess out and end this nightmare.' },
+  ],
   boss_21f_normal_end: [
     { speaker: 'Nether Demon King', sprite: 'boss', text: 'Gah… Insolent mortal! Defeated by your blade…' },
     { speaker: 'Hero', sprite: 'hero', text: 'The Nether Demon King has fallen! The crisis is over—now I can escort the Princess on 18F back to the capital!' },
@@ -197,6 +203,12 @@ const JA_DIALOGUES: Record<string, DialogueLine[]> = {
     { speaker: '姫', sprite: 'princess', text: 'けれど……まだ一緒には行けません。大魔王が頂上に居座る限り、王国に真の平和は訪れないのです！' },
     { speaker: '勇者', sprite: 'hero', text: '大魔王はこの上にいるのですね。わかりました、俺が必ず決着をつけてきます！' },
     { speaker: '姫', sprite: 'princess', text: 'この部屋の仕掛けを動かしました。南東に【19階】へ続く隠し階段が現れたはずです。どうか生きて戻ってきてください！' },
+  ],
+  princess_18f_repeat: [
+    { speaker: '姫', sprite: 'princess', text: '19階への隠し階段は開いています。大魔王が頂上にいます、どうか無事で戻ってきてください！' },
+  ],
+  fairy_22f_after_dragon: [
+    { speaker: '妖精', sprite: 'fairy', text: '太古の魔竜を完全に倒したのね！ 18階へ戻って姫を迎え、この長い悪夢に終止符を打って！' },
   ],
   boss_21f_normal_end: [
     { speaker: '冥霊魔王', sprite: 'boss', text: 'ぐああっ……愚かな人間め！ この我が敗れるとは……' },
