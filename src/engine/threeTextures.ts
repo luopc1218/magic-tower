@@ -6,13 +6,20 @@ const textureCache = new Map<string, THREE.Texture>();
 
 /**
  * 加载像素风 Three.js 贴图（NearestFilter 绝对锐利不模糊 + 正确 sRGB 色彩空间）
+ * 标记 userData.loaded 防止 Safari 在异步加载期间切换到空白透明帧导致角色闪烁消失
  */
 export function getPixelTexture(key: string, repeat = false): THREE.Texture {
   const cacheKey = repeat ? `${key}__rep` : key;
   const cached = textureCache.get(cacheKey);
   if (cached) return cached;
 
-  const tex = loader.load(spriteUrl(key));
+  const tex = loader.load(spriteUrl(key), (loaded) => {
+    loaded.userData.loaded = true;
+    loaded.needsUpdate = true;
+  });
+  // 单文件离线版 dataURI 或同步缓存图片可能立刻完成
+  const img = tex.image as HTMLImageElement | undefined;
+  tex.userData.loaded = Boolean(img && img.complete && img.naturalWidth > 0);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
@@ -26,6 +33,17 @@ export function getPixelTexture(key: string, repeat = false): THREE.Texture {
   }
   textureCache.set(cacheKey, tex);
   return tex;
+}
+
+/** 预加载指定剑盾阶位的全部 12 张勇者步态贴图（4朝向 × 0/1/3帧），彻底杜绝移动端 Safari 走路闪隐 */
+export function preloadHeroPoseTextures(wTier: number, sTier: number): void {
+  const dirs = ['down', 'up', 'left', 'right'];
+  const frames = [0, 1, 3];
+  for (const d of dirs) {
+    for (const f of frames) {
+      getPixelTexture(`hero_eq/w${wTier}_s${sTier}_${d}_${f}`);
+    }
+  }
 }
 
 let softParticleTex: THREE.CanvasTexture | null = null;

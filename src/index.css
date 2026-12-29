@@ -3872,66 +3872,84 @@ body {
     pointer-events: none;
   }
 
-  /* 主流手游一体化 360° 虚拟摇杆轮盘（全盘可点可滑、零死角） */
-  .mobile-joystick-base {
+  /* 一体式掌机大热区精准十字键（52×52px 大按钮零缝隙，单步精准不误拐） */
+  .mobile-dpad-pad {
     pointer-events: auto;
-    position: relative;
-    width: 140px;
-    height: 140px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 50%, rgba(28, 20, 18, 0.68) 0%, rgba(12, 9, 9, 0.86) 72%, rgba(214, 174, 96, 0.14) 100%);
-    border: 1.5px solid rgba(214, 174, 96, 0.45);
-    box-shadow:
-      0 8px 24px rgba(0, 0, 0, 0.65),
-      inset 0 0 18px rgba(0, 0, 0, 0.65),
-      inset 0 0 0 8px rgba(214, 174, 96, 0.05);
-    backdrop-filter: blur(8px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
+    gap: 0;
+    filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.7));
     touch-action: none;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
   }
 
-  .mobile-joystick-base.dir-up { box-shadow: 0 8px 24px rgba(0,0,0,.65), inset 0 16px 24px -10px rgba(246, 204, 108, 0.42); }
-  .mobile-joystick-base.dir-down { box-shadow: 0 8px 24px rgba(0,0,0,.65), inset 0 -16px 24px -10px rgba(246, 204, 108, 0.42); }
-  .mobile-joystick-base.dir-left { box-shadow: 0 8px 24px rgba(0,0,0,.65), inset 16px 0 24px -10px rgba(246, 204, 108, 0.42); }
-  .mobile-joystick-base.dir-right { box-shadow: 0 8px 24px rgba(0,0,0,.65), inset -16px 0 24px -10px rgba(246, 204, 108, 0.42); }
+  .dpad-arm {
+    background: linear-gradient(180deg, rgba(32, 24, 21, 0.90) 0%, rgba(16, 12, 11, 0.92) 100%);
+    border: 1.5px solid rgba(214, 174, 96, 0.52);
+    color: #f6dfa6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    transition: background 0.08s ease, transform 0.08s ease;
+  }
 
-  .joy-arrow {
-    position: absolute;
-    font-size: 11px;
-    color: rgba(224, 194, 134, 0.42);
+  .dpad-arm.up {
+    grid-column: 2;
+    grid-row: 1;
+    border-radius: 12px 12px 0 0;
+    border-bottom: none;
+  }
+
+  .dpad-arm.down {
+    grid-column: 2;
+    grid-row: 3;
+    border-radius: 0 0 12px 12px;
+    border-top: none;
+  }
+
+  .dpad-arm.left {
+    grid-column: 1;
+    grid-row: 2;
+    border-radius: 12px 0 0 12px;
+    border-right: none;
+  }
+
+  .dpad-arm.right {
+    grid-column: 3;
+    grid-row: 2;
+    border-radius: 0 12px 12px 0;
+    border-left: none;
+  }
+
+  .dpad-arm.pressed,
+  .dpad-arm:active {
+    background: linear-gradient(180deg, rgba(178, 48, 42, 0.92) 0%, rgba(118, 26, 26, 0.95) 100%);
+    border-color: #ffe08a;
+    color: #fff9e6;
+    transform: scale(0.96);
+  }
+
+  .dpad-pivot {
+    grid-column: 2;
+    grid-row: 2;
+    background: rgba(18, 13, 12, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     pointer-events: none;
-    transition: color 0.08s ease, transform 0.08s ease;
   }
 
-  .joy-arrow.up { top: 10px; left: 50%; transform: translateX(-50%); }
-  .joy-arrow.down { bottom: 10px; left: 50%; transform: translateX(-50%); }
-  .joy-arrow.left { left: 11px; top: 50%; transform: translateY(-50%); }
-  .joy-arrow.right { right: 11px; top: 50%; transform: translateY(-50%); }
-
-  .joy-arrow.active {
-    color: #ffe28a;
-    text-shadow: 0 0 10px rgba(255, 214, 112, 0.95);
-  }
-
-  .mobile-joystick-knob {
-    width: 54px;
-    height: 54px;
+  .dpad-pivot-dot {
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 32%, #f5d88c 0%, #b88234 55%, #5c3a14 100%);
-    border: 2px solid rgba(255, 236, 178, 0.85);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72), inset 0 2px 4px rgba(255, 248, 220, 0.45);
-    pointer-events: none;
-    will-change: transform;
-    transition: box-shadow 0.1s ease;
-  }
-
-  .mobile-joystick-knob.active {
-    box-shadow: 0 4px 18px rgba(246, 198, 96, 0.55), inset 0 2px 6px rgba(255, 250, 230, 0.75);
+    background: radial-gradient(circle, rgba(214, 174, 96, 0.32) 0%, rgba(12, 9, 9, 0.8) 70%);
+    border: 1px solid rgba(214, 174, 96, 0.28);
   }
 
   .mobile-action-grid {
@@ -4105,6 +4123,12 @@ body {
     -webkit-touch-callout: none !important;
   }
 
+  .battle-panel .fighter-sprite-wrap img {
+    max-width: 72px;
+    max-height: 72px;
+    object-fit: contain;
+  }
+
   /* 所有弹窗层级高于移动顶栏，全宽安全滚动 */
   .modal-backdrop {
     z-index: 80 !important;
@@ -4141,14 +4165,9 @@ body {
       gap: 2px;
     }
 
-    .mobile-joystick-base {
-      width: 116px;
-      height: 116px;
-    }
-
-    .mobile-joystick-knob {
-      width: 44px;
-      height: 44px;
+    .mobile-dpad-pad {
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 42px);
     }
 
     .mobile-action-grid {

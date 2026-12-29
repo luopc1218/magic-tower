@@ -1,5 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   BookOpen,
   Compass,
   Home,
@@ -33,9 +37,6 @@ interface MobileControlsProps {
   onBackToTitle: () => void;
 }
 
-const JOYSTICK_MAX_RADIUS = 38;
-const JOYSTICK_DEADZONE = 10;
-
 export const MobileControls: React.FC<MobileControlsProps> = ({
   floor,
   floorName,
@@ -58,75 +59,52 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
   const floorMeta = getFloorText(floor, lang);
   const floorLabel = floorMeta.code;
 
-  const padRef = useRef<HTMLDivElement | null>(null);
-  const activePointerIdRef = useRef<number | null>(null);
   const activeDirRef = useRef<Direction | null>(null);
-  const [knobOffset, setKnobOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [activeDir, setActiveDir] = useState<Direction | null>(null);
+  const [pressedDir, setPressedDir] = useState<Direction | null>(null);
 
-  const updateJoystickFromPoint = (clientX: number, clientY: number) => {
-    const el = padRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const cx = rect.left + rect.width * 0.5;
-    const cy = rect.top + rect.height * 0.5;
-    const dx = clientX - cx;
-    const dy = clientY - cy;
-    const dist = Math.hypot(dx, dy);
-
-    // 摇杆圆头跟随拇指位移（限制在圆环半径内）
-    const clamped = Math.min(dist, JOYSTICK_MAX_RADIUS);
-    const ratio = dist > 0.001 ? clamped / dist : 0;
-    setKnobOffset({ x: dx * ratio, y: dy * ratio });
-
-    let nextDir: Direction | null = null;
-    if (dist >= JOYSTICK_DEADZONE) {
-      if (Math.abs(dx) >= Math.abs(dy)) {
-        nextDir = dx > 0 ? 'right' : 'left';
-      } else {
-        nextDir = dy > 0 ? 'down' : 'up';
-      }
-    }
-
-    const prevDir = activeDirRef.current;
-    if (nextDir !== prevDir) {
-      if (prevDir) onDirRelease(prevDir);
-      activeDirRef.current = nextDir;
-      setActiveDir(nextDir);
-      if (nextDir) onDirPress(nextDir);
-    }
-  };
-
-  const resetJoystick = () => {
-    activePointerIdRef.current = null;
-    const prevDir = activeDirRef.current;
-    if (prevDir) {
-      onDirRelease(prevDir);
+  const releaseAll = () => {
+    const prev = activeDirRef.current;
+    if (prev) {
+      onDirRelease(prev);
       activeDirRef.current = null;
     }
-    setActiveDir(null);
-    setKnobOffset({ x: 0, y: 0 });
+    setPressedDir(null);
   };
 
-  const handlePadPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    activePointerIdRef.current = e.pointerId;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    updateJoystickFromPoint(e.clientX, e.clientY);
-  };
+  // 进入战斗/对话/弹窗导致十字键卸载前强制释放方向，彻底杜绝战斗后卡死！
+  useEffect(() => {
+    if (controlsHidden) {
+      releaseAll();
+    }
+  }, [controlsHidden]);
 
-  const handlePadPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (activePointerIdRef.current !== e.pointerId) return;
-    e.preventDefault();
-    updateJoystickFromPoint(e.clientX, e.clientY);
-  };
-
-  const handlePadPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (activePointerIdRef.current !== e.pointerId) return;
-    e.preventDefault();
-    resetJoystick();
-  };
+  const bindDir = (dir: Direction) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      if (activeDirRef.current && activeDirRef.current !== dir) {
+        onDirRelease(activeDirRef.current);
+      }
+      activeDirRef.current = dir;
+      setPressedDir(dir);
+      onDirPress(dir);
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (activeDirRef.current === dir) {
+        releaseAll();
+      } else {
+        onDirRelease(dir);
+      }
+    },
+    onPointerCancel: () => releaseAll(),
+    onLostPointerCapture: () => {
+      if (activeDirRef.current === dir) releaseAll();
+    },
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  });
 
   return (
     <div className="mobile-hud-layer">
@@ -142,7 +120,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
             <button
               type="button"
               className="mobile-mini-icon-btn"
-              aria-label={muted ? '开启音效' : '静音'}
+              aria-label={muted ? tr(UI.soundOn, lang) : tr(UI.muted, lang)}
               onClick={onToggleMute}
             >
               {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
@@ -150,7 +128,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
             <button
               type="button"
               className="mobile-mini-icon-btn"
-              aria-label="返回主菜单"
+              aria-label={tr(UI.hkTitle, lang)}
               onClick={onBackToTitle}
             >
               <Home size={14} />
@@ -168,15 +146,15 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
 
         <div className="mobile-keys-row">
           <span className="mkey yellow">
-            <img src={spriteUrl('i_key_yellow')} alt="黄钥匙" />
+            <img src={spriteUrl('i_key_yellow')} alt="" />
             {hero.keys.yellow}
           </span>
           <span className="mkey blue">
-            <img src={spriteUrl('i_key_blue')} alt="蓝钥匙" />
+            <img src={spriteUrl('i_key_blue')} alt="" />
             {hero.keys.blue}
           </span>
           <span className="mkey red">
-            <img src={spriteUrl('i_key_red')} alt="红钥匙" />
+            <img src={spriteUrl('i_key_red')} alt="" />
             {hero.keys.red}
           </span>
         </div>
@@ -185,28 +163,43 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
       {/* 底部触控操控区（对话/战斗/弹窗时自动隐藏不遮挡） */}
       {!controlsHidden && (
         <div className="mobile-bottom-deck">
-          {/* 左侧：主流手游一体化 360° 虚拟摇杆轮盘（全盘可点可滑、零死角、无缝换向） */}
-          <div
-            ref={padRef}
-            className={`mobile-joystick-base ${activeDir ? `dir-${activeDir}` : ''}`}
-            aria-label="方向轮盘"
-            onPointerDown={handlePadPointerDown}
-            onPointerMove={handlePadPointerMove}
-            onPointerUp={handlePadPointerEnd}
-            onPointerCancel={handlePadPointerEnd}
-            onLostPointerCapture={resetJoystick}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <span className={`joy-arrow up ${activeDir === 'up' ? 'active' : ''}`} aria-hidden="true">▲</span>
-            <span className={`joy-arrow down ${activeDir === 'down' ? 'active' : ''}`} aria-hidden="true">▼</span>
-            <span className={`joy-arrow left ${activeDir === 'left' ? 'active' : ''}`} aria-hidden="true">◀</span>
-            <span className={`joy-arrow right ${activeDir === 'right' ? 'active' : ''}`} aria-hidden="true">▶</span>
-            <div
-              className={`mobile-joystick-knob ${activeDir ? 'active' : ''}`}
-              style={{
-                transform: `translate3d(${knobOffset.x}px, ${knobOffset.y}px, 0)`,
-              }}
-            />
+          {/* 左侧：一体式掌机大热区精准十字键（52×52px 大按钮零缝隙，单步精准不误拐） */}
+          <div className="mobile-dpad-pad" aria-label="D-Pad" onContextMenu={(e) => e.preventDefault()}>
+            <button
+              type="button"
+              className={`dpad-arm up ${pressedDir === 'up' ? 'pressed' : ''}`}
+              aria-label="Up"
+              {...bindDir('up')}
+            >
+              <ArrowUp size={24} strokeWidth={2.5} />
+            </button>
+            <button
+              type="button"
+              className={`dpad-arm left ${pressedDir === 'left' ? 'pressed' : ''}`}
+              aria-label="Left"
+              {...bindDir('left')}
+            >
+              <ArrowLeft size={24} strokeWidth={2.5} />
+            </button>
+            <div className="dpad-pivot" aria-hidden="true">
+              <span className="dpad-pivot-dot" />
+            </div>
+            <button
+              type="button"
+              className={`dpad-arm right ${pressedDir === 'right' ? 'pressed' : ''}`}
+              aria-label="Right"
+              {...bindDir('right')}
+            >
+              <ArrowRight size={24} strokeWidth={2.5} />
+            </button>
+            <button
+              type="button"
+              className={`dpad-arm down ${pressedDir === 'down' ? 'pressed' : ''}`}
+              aria-label="Down"
+              {...bindDir('down')}
+            >
+              <ArrowDown size={24} strokeWidth={2.5} />
+            </button>
           </div>
 
           {/* 右侧：快捷功能键网格 */}

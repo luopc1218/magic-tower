@@ -1601,10 +1601,12 @@ export default function App() {
     setToast('与上方仙子对话开始冒险');
   }, []);
 
-  // 战斗/对话/弹窗/切层时自动清空点格寻路队列
+  // 战斗/对话/弹窗/切层时自动清空点格寻路队列与按住方向状态，杜绝移动端战斗后摇杆/键盘卡死
   useEffect(() => {
     if (inTitle || inPrologue || activeBattle || dialogue || activeShop || showBestiary || showFlyer || showSaveLoad || showSettings || showVictory) {
       cancelAutoPath();
+      heldKeysRef.current = [];
+      motionEndAtRef.current = 0;
     }
   }, [
     inTitle,
@@ -1620,6 +1622,20 @@ export default function App() {
     game.currentFloor,
     cancelAutoPath,
   ]);
+
+  // 切后台或失焦时自动释放所有按住的方向，防止回到前台角色自动乱跑
+  useEffect(() => {
+    const clearHeld = () => {
+      heldKeysRef.current = [];
+      cancelAutoPath();
+    };
+    window.addEventListener('blur', clearHeld);
+    document.addEventListener('visibilitychange', clearHeld);
+    return () => {
+      window.removeEventListener('blur', clearHeld);
+      document.removeEventListener('visibilitychange', clearHeld);
+    };
+  }, [cancelAutoPath]);
 
   const handleTileTap = useCallback(
     (tx: number, ty: number) => {

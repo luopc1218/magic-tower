@@ -21,6 +21,7 @@ import {
   createStarryWaterShaderMaterial,
   getPixelTexture,
   getSoftParticleTexture,
+  preloadHeroPoseTextures,
   TiltShiftShader,
 } from '../engine/threeTextures';
 import type { GraphicsQuality } from '../engine/settings';
@@ -184,6 +185,7 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const pointerDownRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const billboardMatCacheRef = useRef<Map<string, THREE.MeshStandardMaterial>>(new Map());
+  const torchLightPoolRef = useRef<THREE.PointLight[]>([]);
 
   // 初始化 Three.js 场景、灯光、后期（Bloom + 移轴景深）与自适应全窗口主循环
   useEffect(() => {
@@ -230,10 +232,22 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
     host.innerHTML = '';
     host.appendChild(renderer.domElement);
 
-    // 后期管线：主渲染 -> UnrealBloom 强泛光 -> 八方旅人强移轴景深 -> sRGB 输出
-    const composer = new EffectComposer(renderer);
+    // 后期管线：主渲染 -> UnrealBloom 强泛光 -> 八方旅人移轴景深 -> sRGB 输出
+    // 移动端显式采用 UnsignedByteType + samples:0 帧缓冲，100% 兼容 iOS Safari（零黑屏）且完整保留 PC 同款 Bloom 与移轴景深！
+    const mobileRenderTarget = isCoarsePointer
+      ? new THREE.WebGLRenderTarget(initW, initH, {
+          type: THREE.UnsignedByteType,
+          samples: 0,
+        })
+      : undefined;
+    const composer = new EffectComposer(renderer, mobileRenderTarget);
     composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.46, 0.52, 0.72);
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(isCoarsePointer ? Math.round(initW * 0.75) : initW, isCoarsePointer ? Math.round(initH * 0.75) : initH),
+      isCoarsePointer ? 0.42 : 0.46,
+      0.52,
+      0.72
+    );
     composer.addPass(bloomPass);
     const tiltShiftPass = new ShaderPass(TiltShiftShader);
     tiltShiftPass.enabled = initQ === 'high';
@@ -267,6 +281,14 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
       }
     });
     resizeObserver.observe(frame);
+    const onOrientationChange = () => {
+      window.setTimeout(() => {
+        if (frame.clientWidth > 0 && frame.clientHeight > 0) {
+          syncViewportSize(frame.clientWidth, frame.clientHeight);
+        }
+      }, 120);
+    };
+    window.addEventListener('orientationchange', onOrientationChange);
 
     // 3D 光影体系：护眼冷暖半球底光 + 斜向实时阴影主光 + 勇者火把动态点光
     const hemiLight = new THREE.HemisphereLight('#c8d4f0', '#382a24', 0.92);
@@ -322,6 +344,17 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
     const heroLight = new THREE.PointLight('#ffaa55', 2.4, 6.2, 1.6);
     heroLight.position.set(0, 1.05, 0.25);
     heroGroup.add(heroLight);
+
+    // 固定数量火把点光源池（常驻 4 盏，切层只移坐标不增删光源 -> 保留摇曳壁灯光影同时彻底杜绝 Safari Shader 重编译！）
+    const torchPool: THREE.PointLight[] = [];
+    for (let i = 0; i < 4; i++) {
+      const pl = new THREE.PointLight('#ff9a3c', 0, 5.8, 1.65);
+      pl.position.set(0, -10, 0);
+      scene.add(pl);
+      torchPool.push(pl);
+    }
+    torchLightPoolRef.current = torchPool;
+    preloadHeroPoseTextures(propsRef.current.hero.weaponTier ?? 0, propsRef.current.hero.shieldTier ?? 0);
 
     scene.add(heroGroup);
     heroGroupRef.current = heroGroup;
@@ -500,10 +533,16 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
       const sTier = Math.max(0, Math.min(5, p.hero.shieldTier ?? 0));
       const heroTexKey = `hero_eq/w${wTier}_s${sTier}_${p.hero.facing}_${frameIdx}`;
       if (heroTexKey !== lastHeroTexKey && heroMeshRef.current) {
-        lastHeroTexKey = heroTexKey;
-        const m = heroMeshRef.current.material as THREE.MeshStandardMaterial;
-        m.map = getPixelTexture(heroTexKey);
-        m.needsUpdate = true;
+        const candidateTex = getPixelTexture(heroTexKey);
+        // 仅在目标帧贴图已完全加载就绪时切换，彻底杜绝 Safari 异步加载期间切换到空白透明帧导致勇者“一会有一会无”！
+        const img = candidateTex.image as HTMLImageElement | undefined;
+        const isReady = Boolean(candidateTex.userData.loaded || (img && img.complete && img.naturalWidth > 0));
+        if (isReady) {
+          lastHeroTexKey = heroTexKey;
+          const m = heroMeshRef.current.material as THREE.MeshStandardMaterial;
+          m.map = candidateTex;
+          m.needsUpdate = true;
+        }
       }
 
       if (heroGroupRef.current) {
@@ -628,15 +667,10 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
       tmpProj.set(hx, 0.5, hz).project(camera);
       tiltShiftPass.uniforms.uFocusY.value = THREE.MathUtils.clamp((tmpProj.y + 1) * 0.5, 0.22, 0.78);
 
-      // 7. 根据画质等级与设备类型渲染 3D HD-2D 场景
-      // 移动端/触屏设备直接走原生主渲染管线，100% 避免 iOS/Android GPU 离屏后期帧缓冲黑屏并稳住 60fps；
-      // PC 宽屏端完整保留 UnrealBloom + 移轴景深后期管线，零改动！
-      const useMobileSafeRender = isCoarsePointer || viewSizeRef.current.width <= 900;
-      if (p.graphicsQuality === 'low' || useMobileSafeRender) {
-        renderer.toneMappingExposure = useMobileSafeRender ? 1.24 : 1.14;
+      // 7. 根据画质等级渲染 3D HD-2D 场景（移动端现已采用 UnsignedByteType 安全帧缓冲，完整支持 Bloom 与移轴景深！）
+      if (p.graphicsQuality === 'low') {
         renderer.render(scene, camera);
       } else {
-        renderer.toneMappingExposure = 1.14;
         tiltShiftPass.enabled = p.graphicsQuality === 'high';
         composer.render();
       }
@@ -750,10 +784,19 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
     return () => {
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
+      window.removeEventListener('orientationchange', onOrientationChange);
       composer.dispose();
       renderer.dispose();
     };
   }, []);
+
+  // 武器/护盾升级时提前预加载新阶位全部 12 张勇者步态贴图，切换装备也零闪烁
+  useEffect(() => {
+    preloadHeroPoseTextures(
+      Math.max(0, Math.min(5, props.hero.weaponTier ?? 0)),
+      Math.max(0, Math.min(5, props.hero.shieldTier ?? 0))
+    );
+  }, [props.hero.weaponTier, props.hero.shieldTier]);
 
   // 画质等级热切换：实时调整像素比与阴影开关（低端设备立即可见帧率提升）
   useEffect(() => {
@@ -787,6 +830,11 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
     }
     animEntitiesRef.current = [];
     torchesRef.current = [];
+    // 先把常驻火把点光源池全部归零，再按新楼层位置复用（光源数永不变 -> 0 次 Shader 重编译）
+    for (const pl of torchLightPoolRef.current) {
+      pl.intensity = 0;
+    }
+    let poolIdx = 0;
     wallsRef.current = [];
     lavaTilesRef.current = [];
     starryTilesRef.current = [];
@@ -992,20 +1040,32 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
             flame.position.set(x, 0.62, y + 0.59);
             group.add(flame);
 
-            // Safari / 移动端固定使用场景常驻光源（不动态增删 PointLight），彻底消除切层时 WebGL Shader 同步重编译卡顿
-            if (props.graphicsQuality !== 'low' && !isMobileOrSafari) {
-              const tLight = new THREE.PointLight('#ff9a3c', 2.4, 5.8, 1.65);
-              tLight.position.set(x, 0.78, y + 0.76);
-              group.add(tLight);
-              torchesRef.current.push({
-                light: tLight,
-                flame,
-                baseIntensity: 2.4,
-                phase: x * 1.3 + y * 2.1,
-                x,
-                y: 0.62,
-                z: y + 0.59,
-              });
+            // 优先复用常驻 4 盏火把点光源池（Safari/移动端零 Shader 重编译且完整保留壁灯暖光！PC 高画质超出 4 盏再补加）
+            if (props.graphicsQuality !== 'low') {
+              let tLight: THREE.PointLight | null = null;
+              if (poolIdx < torchLightPoolRef.current.length) {
+                tLight = torchLightPoolRef.current[poolIdx++];
+                tLight.color.set('#ff9a3c');
+                tLight.distance = 5.8;
+                tLight.decay = 1.65;
+                tLight.intensity = 2.4;
+                tLight.position.set(x, 0.78, y + 0.76);
+              } else if (!isMobileOrSafari) {
+                tLight = new THREE.PointLight('#ff9a3c', 2.4, 5.8, 1.65);
+                tLight.position.set(x, 0.78, y + 0.76);
+                group.add(tLight);
+              }
+              if (tLight) {
+                torchesRef.current.push({
+                  light: tLight,
+                  flame,
+                  baseIntensity: 2.4,
+                  phase: x * 1.3 + y * 2.1,
+                  x,
+                  y: 0.62,
+                  z: y + 0.59,
+                });
+              }
             }
           }
           continue;
