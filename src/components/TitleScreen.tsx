@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { sound } from '../engine/sound';
+import { resolveAssetUrl } from '../engine/spriteLoader';
 import { Volume2, VolumeX } from 'lucide-react';
 import { GameSnapshot } from '../types/game';
 import { GameSettings } from '../engine/settings';
@@ -42,7 +43,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             {
               id: 'continue',
               label: '继续冒险',
-              meta: `${autoSave.currentFloor === 0 ? '0F' : autoSave.currentFloor === 24 ? 'B1' : `${autoSave.currentFloor}F`} · Lv.${autoSave.hero.level}`,
+              meta: `${autoSave.currentFloor >= 27 ? `B${autoSave.currentFloor - 26}F` : `${autoSave.currentFloor}F`} · Lv.${autoSave.hero.level}`,
               action: onContinue,
             },
           ]
@@ -96,7 +97,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* 全屏手绘哥特魔塔主视觉插画 + 缓慢呼吸推镜 */}
       <div
         className="aaa-title-art"
-        style={{ backgroundImage: "url('/sprites/title_bg.jpg?v=1')" }}
+        style={{ backgroundImage: `url('${resolveAssetUrl('/sprites/title_bg.jpg?v=1')}')` }}
       />
       <div className="aaa-title-scrim" />
 
@@ -125,7 +126,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <div className="aaa-logo-rule">
             <span className="aaa-rule-bar" />
             <span className="aaa-rule-gem">◆</span>
-            <span className="aaa-rule-ver">V1.12 · HD-2D</span>
+            <span className="aaa-rule-ver">v1.0 · HD-2D</span>
             <span className="aaa-rule-bar short" />
           </div>
         </div>

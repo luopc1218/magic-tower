@@ -43,7 +43,7 @@ function inferStairEntryDir(raw: number[][], x: number, y: number, floor: number
 }
 
 /**
- * 将胖老鼠《魔塔 V1.12》原始整数格子 ID 1:1 映射为引擎 TileCell
+ * 将《魔塔 HD-2D》原始整数格子 ID 1:1 映射为引擎 TileCell
  */
 function mapV112Cell(v: number): TileCell {
   // 地板与落点标记

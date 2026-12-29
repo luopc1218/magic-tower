@@ -20,7 +20,7 @@ function createConcertHallIR(ctx: AudioContext): AudioBuffer {
 }
 
 /**
- * 胖老鼠《魔塔 V1.12》高保真音频引擎
+ * 《魔塔 HD-2D》高保真音频引擎
  * - 全部 5 大楼层分区 BGM 均基于原版 SWF 真实母带音频（100% 保留原版主旋律，零错音/电子杂音）
  * - original（原版经典）：干净高通去底噪 + 过零点无缝循环
  * - rock（摇滚厚重重制）：真实原版母带 + 温暖电子管并行饱和 + 摇滚中低频冲击 EQ
@@ -123,11 +123,26 @@ class V112SoundEngine {
 
     const p = (async () => {
       try {
-        const res = await fetch(`/sfx/${pathKey}.mp3?v=sfx_jrpg_6`);
-        if (!res.ok || !this.ctx) return null;
-        const ct = res.headers.get('content-type') || '';
-        if (ct.includes('text/html')) return null;
-        const arr = await res.arrayBuffer();
+        let arr: ArrayBuffer;
+        const embedded =
+          typeof window !== 'undefined'
+            ? (window as unknown as { __EMBEDDED_ASSETS__?: Record<string, string> }).__EMBEDDED_ASSETS__
+            : undefined;
+        const dataUri = embedded?.[`/sfx/${pathKey}.mp3`];
+        if (dataUri) {
+          const b64 = dataUri.slice(dataUri.indexOf(',') + 1);
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          arr = bytes.buffer;
+        } else {
+          const res = await fetch(`/sfx/${pathKey}.mp3?v=sfx_jrpg_6`);
+          if (!res.ok || !this.ctx) return null;
+          const ct = res.headers.get('content-type') || '';
+          if (ct.includes('text/html')) return null;
+          arr = await res.arrayBuffer();
+        }
+        if (!this.ctx) return null;
         const decoded = await this.ctx.decodeAudioData(arr);
         this.buffers.set(pathKey, decoded);
         return decoded;
@@ -237,7 +252,7 @@ class V112SoundEngine {
     this.currentBgmStyle = style;
     const token = ++this.bgmToken;
 
-    // remixed -> 全新改编版 BGM；original -> 原版 V1.12 BGM（地下 7 层始终使用专属深渊 BGM）
+    // remixed -> 全新改编版 BGM；original -> 原版 v1.0 BGM（地下 7 层始终使用专属深渊 BGM）
     let buf: AudioBuffer | null = null;
     let isCustomFile = false;
     if (style === 'remixed' || track === 'sound_b1_b5' || track === 'sound_b6_b7') {

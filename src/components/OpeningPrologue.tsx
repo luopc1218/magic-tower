@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { sound } from '../engine/sound';
+import { resolveAssetUrl } from '../engine/spriteLoader';
 
 interface OpeningPrologueProps {
   onComplete: () => void;
@@ -72,7 +73,7 @@ export const OpeningPrologue: React.FC<OpeningPrologueProps> = ({ onComplete }) 
     >
       <div
         className="prologue-bg"
-        style={{ backgroundImage: "url('/sprites/title_bg.jpg?v=1')" }}
+        style={{ backgroundImage: `url('${resolveAssetUrl('/sprites/title_bg.jpg?v=1')}')` }}
       />
       <div className="prologue-vignette" />
 

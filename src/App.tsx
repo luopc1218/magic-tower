@@ -321,7 +321,7 @@ export default function App() {
     []
   );
 
-  // 统一战斗结算（采用原版 V1.12 真实暴击）
+  // 统一战斗结算（采用原版 v1.0 真实暴击）
   const resolveBattleOutcome = useCallback(
     (battle: ActiveBattle, result: BattleResult) => {
       setActiveBattle(null);
@@ -824,7 +824,7 @@ export default function App() {
         return false;
       }
 
-      // 战斗触发 -> 进入胖老鼠经典双人对决演出！
+      // 战斗触发 -> 进入经典双人对决演出！
       if (cell.kind === 'monster' && cell.id) {
         const monster = getEffectiveMonster(cell.id, prev.flags);
         if (!monster) return false;

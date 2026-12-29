@@ -1,4 +1,4 @@
-// Auto-generated from original FatMouse V1.12 SWF BGM tracks via scripts/transcribe_v112_bgm.py
+// Auto-generated from original Magic Tower SWF BGM tracks via scripts/transcribe_v112_bgm.py
 // Each note tuple is [startSec, durSec, midiPitch]
 
 export type BgmZoneId = 'sound_857' | 'sound_858' | 'sound_859' | 'sound_860' | 'sound_853' | 'sound_b1_b5' | 'sound_b6_b7';

@@ -66,7 +66,7 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
 
   const atkStyle = getMonsterAttackStyle(battle.monster.id);
 
-  // 严格还原胖老鼠 V1.12 action_008 原版暴击机制：每次攻击掷 0..199，若 < 当前等级则触发 2 倍暴击！
+  // 严格还原魔塔 action_008 原版暴击机制：每次攻击掷 0..199，若 < 当前等级则触发 2 倍暴击！
   const simulation = useMemo(() => {
     const steps: Array<{ dmg: number; isCrit: boolean; monsterHpAfter: number }> = [];
     let mHp = battle.monster.hp;

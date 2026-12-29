@@ -1,7 +1,7 @@
 import { MonsterDef } from '../types/game';
 
 /**
- * 胖老鼠《魔塔 V1.12》1:1 原版 33 种怪物数值表（直接从魔塔V1.12.swf 提取）
+ * 《魔塔 HD-2D》1:1 原版 33 种怪物数值表（直接从魔塔v1.0.swf 提取）
  */
 export const MONSTERS: Record<string, MonsterDef> = {
   'm_0': {
@@ -14,7 +14,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 1,
     tier: 1,
     spriteKey: 'm_green_slime',
-    description: '胖老鼠 V1.12 原版魔物 · 绿头怪',
+    description: '魔塔魔物 · 绿头怪',
   },
   'm_1': {
     id: 'm_1',
@@ -26,7 +26,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 2,
     tier: 1,
     spriteKey: 'm_red_slime',
-    description: '胖老鼠 V1.12 原版魔物 · 红头怪',
+    description: '魔塔魔物 · 红头怪',
   },
   'm_2': {
     id: 'm_2',
@@ -38,7 +38,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 3,
     tier: 1,
     spriteKey: 'm_small_bat',
-    description: '胖老鼠 V1.12 原版魔物 · 小蝙蝠',
+    description: '魔塔魔物 · 小蝙蝠',
   },
   'm_3': {
     id: 'm_3',
@@ -50,7 +50,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 5,
     tier: 1,
     spriteKey: 'm_black_slime',
-    description: '胖老鼠 V1.12 原版魔物 · 青头怪',
+    description: '魔塔魔物 · 青头怪',
   },
   'm_4': {
     id: 'm_4',
@@ -62,7 +62,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 4,
     tier: 1,
     spriteKey: 'm_skeleton',
-    description: '胖老鼠 V1.12 原版魔物 · 骷髅人',
+    description: '魔塔魔物 · 骷髅人',
   },
   'm_5': {
     id: 'm_5',
@@ -74,7 +74,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 6,
     tier: 2,
     spriteKey: 'm_skeleton_soldier',
-    description: '胖老鼠 V1.12 原版魔物 · 骷髅士兵',
+    description: '魔塔魔物 · 骷髅士兵',
   },
   'm_6': {
     id: 'm_6',
@@ -86,7 +86,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 10,
     tier: 2,
     spriteKey: 'm_orc',
-    description: '胖老鼠 V1.12 原版魔物 · 兽面人',
+    description: '魔塔魔物 · 兽面人',
   },
   'm_7': {
     id: 'm_7',
@@ -98,7 +98,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 19,
     tier: 2,
     spriteKey: 'm_junior_guard',
-    description: '胖老鼠 V1.12 原版魔物 · 初级卫兵',
+    description: '魔塔魔物 · 初级卫兵',
   },
   'm_8': {
     id: 'm_8',
@@ -110,7 +110,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 8,
     tier: 2,
     spriteKey: 'm_big_bat',
-    description: '胖老鼠 V1.12 原版魔物 · 大蝙蝠',
+    description: '魔塔魔物 · 大蝙蝠',
   },
   'm_9': {
     id: 'm_9',
@@ -122,7 +122,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 20,
     tier: 2,
     spriteKey: 'm_red_bat',
-    description: '胖老鼠 V1.12 原版魔物 · 红蝙蝠',
+    description: '魔塔魔物 · 红蝙蝠',
   },
   'm_10': {
     id: 'm_10',
@@ -134,7 +134,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 35,
     tier: 3,
     spriteKey: 'm_white_samurai',
-    description: '胖老鼠 V1.12 原版魔物 · 白衣武士',
+    description: '魔塔魔物 · 白衣武士',
   },
   'm_11': {
     id: 'm_11',
@@ -146,7 +146,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 30,
     tier: 3,
     spriteKey: 'm_king_slime',
-    description: '胖老鼠 V1.12 原版魔物 · 怪王',
+    description: '魔塔魔物 · 怪王',
   },
   'm_12': {
     id: 'm_12',
@@ -158,7 +158,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 45,
     tier: 3,
     spriteKey: 'm_red_mage',
-    description: '胖老鼠 V1.12 原版魔物 · 红衣法师',
+    description: '魔塔魔物 · 红衣法师',
   },
   'm_13': {
     id: 'm_13',
@@ -170,7 +170,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 100,
     tier: 4,
     spriteKey: 'm_red_demon_lord',
-    description: '胖老鼠 V1.12 原版魔物 · 红衣魔王',
+    description: '魔塔魔物 · 红衣魔王',
   },
   'm_14': {
     id: 'm_14',
@@ -182,7 +182,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 40,
     tier: 3,
     spriteKey: 'm_gold_guard',
-    description: '胖老鼠 V1.12 原版魔物 · 金甲卫士',
+    description: '魔塔魔物 · 金甲卫士',
   },
   'm_15': {
     id: 'm_15',
@@ -194,7 +194,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 70,
     tier: 3,
     spriteKey: 'm_gold_captain',
-    description: '胖老鼠 V1.12 原版魔物 · 金甲队长',
+    description: '魔塔魔物 · 金甲队长',
   },
   'm_16': {
     id: 'm_16',
@@ -206,7 +206,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 12,
     tier: 4,
     spriteKey: 'm_skeleton_captain',
-    description: '胖老鼠 V1.12 原版魔物 · 骷髅队长',
+    description: '魔塔魔物 · 骷髅队长',
   },
   'm_17': {
     id: 'm_17',
@@ -218,7 +218,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 70,
     tier: 3,
     spriteKey: 'm_spirit_mage',
-    description: '胖老鼠 V1.12 原版魔物 · 灵法师',
+    description: '魔塔魔物 · 灵法师',
   },
   'm_18': {
     id: 'm_18',
@@ -230,7 +230,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 75,
     tier: 3,
     spriteKey: 'm_spirit_warrior',
-    description: '胖老鼠 V1.12 原版魔物 · 灵武士',
+    description: '魔塔魔物 · 灵武士',
   },
   'm_19': {
     id: 'm_19',
@@ -242,7 +242,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 220,
     tier: 4,
     spriteKey: 'm_nether_lord',
-    description: '胖老鼠 V1.12 原版魔物 · 冥灵魔王',
+    description: '魔塔魔物 · 冥灵魔王',
   },
   'm_20': {
     id: 'm_20',
@@ -254,7 +254,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 17,
     tier: 2,
     spriteKey: 'm_hemp_mage',
-    description: '胖老鼠 V1.12 原版魔物 · 麻衣法师',
+    description: '魔塔魔物 · 麻衣法师',
   },
   'm_21': {
     id: 'm_21',
@@ -266,7 +266,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 65,
     tier: 3,
     spriteKey: 'm_nether_warrior',
-    description: '胖老鼠 V1.12 原版魔物 · 冥战士',
+    description: '魔塔魔物 · 冥战士',
   },
   'm_22': {
     id: 'm_22',
@@ -278,7 +278,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 75,
     tier: 3,
     spriteKey: 'm_nether_captain',
-    description: '胖老鼠 V1.12 原版魔物 · 冥队长',
+    description: '魔塔魔物 · 冥队长',
   },
   'm_23': {
     id: 'm_23',
@@ -290,7 +290,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 7,
     tier: 2,
     spriteKey: 'm_junior_mage',
-    description: '胖老鼠 V1.12 原版魔物 · 初级法师',
+    description: '魔塔魔物 · 初级法师',
   },
   'm_24': {
     id: 'm_24',
@@ -302,7 +302,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 25,
     tier: 3,
     spriteKey: 'm_senior_mage',
-    description: '胖老鼠 V1.12 原版魔物 · 高级法师',
+    description: '魔塔魔物 · 高级法师',
   },
   'm_25': {
     id: 'm_25',
@@ -314,7 +314,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 15,
     tier: 2,
     spriteKey: 'm_stone_golem',
-    description: '胖老鼠 V1.12 原版魔物 · 石头怪人',
+    description: '魔塔魔物 · 石头怪人',
   },
   'm_26': {
     id: 'm_26',
@@ -326,7 +326,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 50,
     tier: 3,
     spriteKey: 'm_orc_warrior',
-    description: '胖老鼠 V1.12 原版魔物 · 兽面武士',
+    description: '魔塔魔物 · 兽面武士',
   },
   'm_27': {
     id: 'm_27',
@@ -338,7 +338,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 75,
     tier: 3,
     spriteKey: 'm_dual_swordsman',
-    description: '胖老鼠 V1.12 原版魔物 · 双手剑士',
+    description: '魔塔魔物 · 双手剑士',
   },
   'm_28': {
     id: 'm_28',
@@ -350,7 +350,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 55,
     tier: 3,
     spriteKey: 'm_nether_guard',
-    description: '胖老鼠 V1.12 原版魔物 · 冥卫兵',
+    description: '魔塔魔物 · 冥卫兵',
   },
   'm_29': {
     id: 'm_29',
@@ -362,7 +362,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 60,
     tier: 3,
     spriteKey: 'm_senior_guard',
-    description: '胖老鼠 V1.12 原版魔物 · 高级卫兵',
+    description: '魔塔魔物 · 高级卫兵',
   },
   'm_30': {
     id: 'm_30',
@@ -374,7 +374,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 80,
     tier: 3,
     spriteKey: 'm_shadow_warrior',
-    description: '胖老鼠 V1.12 原版魔物 · 影子战士',
+    description: '魔塔魔物 · 影子战士',
   },
   'm_31': {
     id: 'm_31',
@@ -386,7 +386,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 0,
     tier: 4,
     spriteKey: 'm_blood_shadow',
-    description: '胖老鼠 V1.12 原版魔物 · 血影',
+    description: '魔塔魔物 · 血影',
   },
   'm_32': {
     id: 'm_32',
@@ -398,7 +398,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
     exp: 0,
     tier: 4,
     spriteKey: 'm_magic_dragon',
-    description: '胖老鼠 V1.12 原版魔物 · 魔龙',
+    description: '魔塔魔物 · 魔龙',
   },
   // ===== 隐藏终章：塔底 3 层地下室（高经验精英勇者尸骸与傀儡） =====
   'm_33': {
@@ -490,7 +490,7 @@ export const MONSTERS: Record<string, MonsterDef> = {
 const SET_MAN_01_IDS = new Set(['m_13', 'm_17', 'm_18', 'm_22']);
 
 /**
- * 原版 V1.12 动态魔物属性计算（纯函数，完美兼容撤回/存读档）：
+ * 原版 v1.0 动态魔物属性计算（纯函数，完美兼容撤回/存读档）：
  * - Set_man_01（击败 16F 红衣魔王后）：红衣魔王/灵法师/灵武士/冥队长全属性 +1/3
  * - Set_man_02（击败 19F 冥灵魔王后）：21F 真·冥灵魔王 血/攻/防 +1/2，金/经 +1/4
  */

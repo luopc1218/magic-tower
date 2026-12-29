@@ -1,5 +1,5 @@
 /**
- * HD-2D 高清像素精灵资源管理器（完整覆盖胖老鼠 V1.12 全部 33 种独立魔物 + 2 帧动画 + 5 位 NPC + 29 种独立道具）
+ * HD-2D 高清像素精灵资源管理器（完整覆盖魔塔 全部 33 种独立魔物 + 2 帧动画 + 5 位 NPC + 29 种独立道具）
  */
 
 const ANIMATED_MONSTERS = [
@@ -131,9 +131,20 @@ const SPRITE_ALIASES: Record<string, string> = {
   i_shield_eternal: 'i_shield_radiant',
 };
 
+export function resolveAssetUrl(pathWithQuery: string): string {
+  if (typeof window !== 'undefined') {
+    const embedded = (window as unknown as { __EMBEDDED_ASSETS__?: Record<string, string> }).__EMBEDDED_ASSETS__;
+    if (embedded) {
+      const clean = pathWithQuery.split('?')[0];
+      if (embedded[clean]) return embedded[clean];
+    }
+  }
+  return pathWithQuery;
+}
+
 export function spriteUrl(key: string): string {
   const resolved = SPRITE_ALIASES[key] ?? key;
-  return `/sprites/${resolved}.png?v=${SPRITE_VERSION}`;
+  return resolveAssetUrl(`/sprites/${resolved}.png?v=${SPRITE_VERSION}`);
 }
 
 class SpriteRegistry {
