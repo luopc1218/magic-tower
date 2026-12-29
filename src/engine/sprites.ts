@@ -515,6 +515,14 @@ const ITEM_SPRITE_ALIAS: Record<string, string> = {
   wand_ice: 'i_wand_ice',
   wand_fire: 'i_wand_fire',
   wand_heart: 'i_wand_heart',
+  gem_abyss_red: 'i_gem_abyss_red',
+  gem_abyss_blue: 'i_gem_abyss_blue',
+  potion_abyss: 'i_potion_abyss',
+  abyss_chest_gold: 'i_abyss_gold',
+  abyss_keyring: 'i_abyss_keyring',
+  abyss_chalice: 'i_abyss_chalice',
+  sword_godslayer: 'i_sword_godslayer',
+  shield_eternal: 'i_shield_eternal',
 };
 
 export function drawItem(

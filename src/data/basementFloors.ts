@@ -30,13 +30,13 @@ const RAW_BASEMENT: RawBasementFloor[] = [
     downSpawn: { x: 5, y: 9 },
     rows: [
       '#####U#####',
-      '####...####',
-      '#yk.LCQ.ky#',
+      '#gK.....Kg#',
       '#p.......p#',
+      '#a..LCQ..d#',
+      '#.........#',
       '#a..E.M..d#',
-      '#g...N...g#',
-      '#a.......d#',
-      '#b..k.k..y#',
+      '#p...N...p#',
+      '#...K.K...#',
       '####...####',
       '#####.#####',
       '#####D#####',
@@ -54,11 +54,11 @@ const RAW_BASEMENT: RawBasementFloor[] = [
       '#####U#####',
       '#####.#####',
       '#a12Y1Y21d#',
-      '#p###2###k#',
+      '#p###2###K#',
       '#####2#####',
       '#####B#####',
       '#####3#####',
-      '#k23Y3Y32p#',
+      '#K23Y3Y32p#',
       '#a###3###d#',
       '#####.#####',
       '#####D#####',
@@ -76,11 +76,11 @@ const RAW_BASEMENT: RawBasementFloor[] = [
       '#####U#####',
       '#####.#####',
       '#Wa#444#dS#',
-      '#Hp#.#.#pk#',
-      '#aa#.T.#db#',
+      '#Hp#.#.#pK#',
+      '#aa#.T.#dK#',
       '####.5.####',
       '#####B#####',
-      '#k45Y5Y54g#',
+      '#K45Y5Y54g#',
       '#p###5###p#',
       '#####.#####',
       '#####D#####',
@@ -123,15 +123,12 @@ function parseCell(ch: string): TileCell {
     case 'Q': return { kind: 'shop_right' };
     case 'U': return { kind: 'stairs_up', dir: 'down' };
     case 'D': return { kind: 'stairs_down', dir: 'up' };
-    case 'y': return { kind: 'item', id: 'key_yellow' };
-    case 'b': return { kind: 'item', id: 'key_blue' };
-    case 'r': return { kind: 'item', id: 'key_red' };
-    case 'k': return { kind: 'item', id: 'key_bundle' };
+    case 'K': return { kind: 'item', id: 'abyss_keyring' };
     case 'a': return { kind: 'item', id: 'gem_abyss_red' };
     case 'd': return { kind: 'item', id: 'gem_abyss_blue' };
     case 'p': return { kind: 'item', id: 'potion_abyss' };
-    case 'g': return { kind: 'item', id: 'gold_bar' };
-    case 'H': return { kind: 'item', id: 'holy_water' };
+    case 'g': return { kind: 'item', id: 'abyss_chest_gold' };
+    case 'H': return { kind: 'item', id: 'abyss_chalice' };
     case 'W': return { kind: 'item', id: 'sword_godslayer' };
     case 'S': return { kind: 'item', id: 'shield_eternal' };
     case 'E': return { kind: 'npc', id: 'elder' };

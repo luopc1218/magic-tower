@@ -204,27 +204,48 @@ export const ITEMS: Record<string, ItemDef> = {
     description: '三大灵杖之一，蕴含圣洁心灵之力。',
     effectText: '获得心之灵杖',
   },
-  // ===== 塔底 3 层地下室（B1F - B3F）终极高倍率道具与神装 =====
+  // ===== 塔底地下室（B1F - B4F）专属终极高倍率道具与神装 =====
   gem_abyss_red: {
     id: 'gem_abyss_red',
     name: '深渊血晶',
     category: 'gem',
     description: '凝结在塔底深渊的赤红魔晶，蕴含足以撼动魔龙的磅礴战意。',
-    effectText: '攻击 +300',
+    effectText: '攻击 +350',
   },
   gem_abyss_blue: {
     id: 'gem_abyss_blue',
     name: '深渊寒晶',
     category: 'gem',
     description: '封印地底千年的苍蓝寒晶，赋予近乎不朽的护甲加持。',
-    effectText: '防御 +300',
+    effectText: '防御 +350',
   },
   potion_abyss: {
     id: 'potion_abyss',
     name: '圣魂灵液',
     category: 'potion',
     description: '历代勇者残魂凝聚的浓缩秘药，瞬间恢复海量生命。',
-    effectText: '生命 +50000',
+    effectText: '生命 +60000',
+  },
+  abyss_chest_gold: {
+    id: 'abyss_chest_gold',
+    name: '王室秘宝匣',
+    category: 'relic',
+    description: '封存于深渊营地与王之宝库的古代金匣，满载海量军资。',
+    effectText: '金币 +5000',
+  },
+  abyss_keyring: {
+    id: 'abyss_keyring',
+    name: '深渊秘钥串',
+    category: 'key',
+    description: '以秘银环扣串联的成套地宫魔钥，一次性补齐各色钥匙。',
+    effectText: '黄钥匙 +3 · 蓝钥匙 +2 · 红钥匙 +1',
+  },
+  abyss_chalice: {
+    id: 'abyss_chalice',
+    name: '永生圣杯',
+    category: 'relic',
+    description: '王之宝库至高圣物，饮下后生命翻倍并全面升华攻防。',
+    effectText: '当前生命 ×2 · 攻防 +200',
   },
   sword_godslayer: {
     id: 'sword_godslayer',

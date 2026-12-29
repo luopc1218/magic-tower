@@ -98,6 +98,36 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
     }
   }
 
+  // 修复旧版 B1F 入口被 (4..6, 2) 祭坛堵死的布局（直接替换为新版宽敞营地地图，原入口 (4..6,1) 仍为可通行空地）
+  if (
+    floors[27]?.[2]?.[5]?.kind === 'shop_center' &&
+    floors[27]?.[1]?.[3]?.kind === 'wall'
+  ) {
+    floors[27] = freshFloors[27];
+  }
+
+  // 地下室 B1F-B4F 旧道具自动升级为专属深渊新道具（兼容所有旧存档）
+  const basementItemUpgrade: Record<string, string> = {
+    gold_bar: 'abyss_chest_gold',
+    key_yellow: 'abyss_keyring',
+    key_blue: 'abyss_keyring',
+    key_red: 'abyss_keyring',
+    key_bundle: 'abyss_keyring',
+    holy_water: 'abyss_chalice',
+  };
+  for (let bf = 27; bf <= 30; bf++) {
+    const grid = floors[bf];
+    if (!grid) continue;
+    for (let y = 0; y < 11; y++) {
+      for (let x = 0; x < 11; x++) {
+        const cell = grid[y]?.[x];
+        if (cell?.kind === 'item' && cell.id && basementItemUpgrade[cell.id]) {
+          grid[y][x] = { kind: 'item', id: basementItemUpgrade[cell.id] };
+        }
+      }
+    }
+  }
+
   const h = s.hero;
   const keys = (h.keys ?? {}) as Partial<Record<'yellow' | 'blue' | 'red', unknown>>;
   const facing = VALID_FACING.includes(h.facing as Direction) ? (h.facing as Direction) : 'down';

@@ -113,6 +113,14 @@ const STATIC_SPRITES = [
   'i_wand_ice',
   'i_wand_fire',
   'i_wand_heart',
+  'i_gem_abyss_red',
+  'i_gem_abyss_blue',
+  'i_potion_abyss',
+  'i_sword_godslayer',
+  'i_shield_eternal',
+  'i_abyss_gold',
+  'i_abyss_keyring',
+  'i_abyss_chalice',
 ] as const;
 
 const SPRITE_KEYS: string[] = [
@@ -121,15 +129,9 @@ const SPRITE_KEYS: string[] = [
   ...ANIMATED_MONSTERS,
 ];
 
-export const SPRITE_VERSION = 'v112_hd2d_20';
+export const SPRITE_VERSION = 'v112_hd2d_21';
 
-const SPRITE_ALIASES: Record<string, string> = {
-  i_gem_abyss_red: 'i_gem_red',
-  i_gem_abyss_blue: 'i_gem_blue',
-  i_potion_abyss: 'i_potion_blue',
-  i_sword_godslayer: 'i_sword_star',
-  i_shield_eternal: 'i_shield_radiant',
-};
+const SPRITE_ALIASES: Record<string, string> = {};
 
 export function resolveAssetUrl(pathWithQuery: string): string {
   if (typeof window !== 'undefined') {

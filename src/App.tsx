@@ -1138,19 +1138,38 @@ export default function App() {
             spawnFloat(nx, ny, '获得心之灵杖！', '#f472b6');
             break;
           case 'gem_abyss_red':
-            next.hero.atk += 300;
+            next.hero.atk += 350;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊血晶 攻+300', '#f87171');
+            spawnFloat(nx, ny, '深渊血晶 攻+350', '#f87171');
             break;
           case 'gem_abyss_blue':
-            next.hero.def += 300;
+            next.hero.def += 350;
             sound.pickupGem();
-            spawnFloat(nx, ny, '深渊寒晶 防+300', '#60a5fa');
+            spawnFloat(nx, ny, '深渊寒晶 防+350', '#60a5fa');
             break;
           case 'potion_abyss':
-            next.hero.hp += 50000;
+            next.hero.hp += 60000;
             sound.drinkPotion();
-            spawnFloat(nx, ny, '圣魂灵液 血+50000', '#38bdf8');
+            spawnFloat(nx, ny, '圣魂灵液 血+60000', '#34d399');
+            break;
+          case 'abyss_chest_gold':
+            next.hero.gold += 5000;
+            sound.pickupKey();
+            spawnFloat(nx, ny, '王室秘宝匣 金+5000', '#facc15');
+            break;
+          case 'abyss_keyring':
+            next.hero.keys.yellow += 3;
+            next.hero.keys.blue += 2;
+            next.hero.keys.red += 1;
+            sound.pickupKey();
+            spawnFloat(nx, ny, '深渊秘钥 黄+3 蓝+2 红+1', '#fde047');
+            break;
+          case 'abyss_chalice':
+            next.hero.hp *= 2;
+            next.hero.atk += 200;
+            next.hero.def += 200;
+            sound.levelUp();
+            spawnFloat(nx, ny, '永生圣杯 血×2 攻防+200', '#fde047');
             break;
           case 'sword_godslayer':
             next.hero.atk += 1600;
@@ -1244,7 +1263,6 @@ export default function App() {
           setToast(`抵达 ${floorDef.name} · ${floorDef.subtitle}`);
           setGame(next);
         });
-        return false;
         return false;
       }
 
@@ -1400,6 +1418,8 @@ export default function App() {
       sound.secret();
       setToast('18F 右下角出现了通往第 19 层的隐藏阶梯！');
     } else if (action === 'show_victory_normal') {
+      next.flags.gameCleared = true;
+      setGame(next);
       setShowVictory('normal');
       return;
     } else if (action === 'show_victory_true') {
@@ -1423,7 +1443,8 @@ export default function App() {
     } else if (action === 'enter_26f') {
       next.currentFloor = 26;
       next.hero.x = 5;
-      next.hero.y = 10;
+      // 若 26F (5,10) 已开启返回 18F 的阶梯，传送落在 (5,9) 避免站在楼梯格上重叠
+      next.hero.y = next.floors[26]?.[10]?.[5]?.kind === 'stairs_down' ? 9 : 10;
       if (!next.flags.visitedFloors.includes(26)) {
         next.flags.visitedFloors.push(26);
       }
@@ -1897,7 +1918,9 @@ export default function App() {
       } else if (k === 'escape') {
         e.preventDefault();
         heldKeysRef.current = [];
-        saveAutoSnapshot(gameRef.current);
+        if (!gameRef.current.flags.gameCleared) {
+          saveAutoSnapshot(gameRef.current);
+        }
         setInTitle(true);
         sound.playFloorBgm(0);
       }
@@ -2165,7 +2188,9 @@ export default function App() {
           }}
           onBackToTitle={() => {
             heldKeysRef.current = [];
-            saveAutoSnapshot(gameRef.current);
+            if (!gameRef.current.flags.gameCleared) {
+              saveAutoSnapshot(gameRef.current);
+            }
             setInTitle(true);
             sound.playFloorBgm(0);
           }}
@@ -2264,16 +2289,18 @@ export default function App() {
           onLoad={(slot) => {
             const loaded = loadFromSlot(slot);
             if (loaded) {
+              const ensured = ensureAllFloors(loaded);
               setHeroMotion(null);
               setActiveBattle(null);
               setDialogue(null);
               setActiveShop(null);
               setShowVictory(null);
-              setGame(ensureAllFloors(loaded));
+              gameRef.current = ensured;
+              setGame(ensured);
               setUndoStack([]);
               setShowSaveLoad(false);
               sound.saveLoad();
-              sound.playFloorBgm(loaded.currentFloor);
+              sound.playFloorBgm(ensured.currentFloor);
               setToast(`已读取存档 #${slot}`);
             }
           }}
