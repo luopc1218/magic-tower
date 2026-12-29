@@ -99,11 +99,25 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
         setHoldingSpace(false);
       }
     };
+    const onHoldStart = () => setHoldingSpace(true);
+    const onHoldEnd = () => setHoldingSpace(false);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('pointerdown', onHoldStart, { capture: true });
+    window.addEventListener('pointerup', onHoldEnd, { capture: true });
+    window.addEventListener('pointercancel', onHoldEnd, { capture: true });
+    window.addEventListener('touchstart', onHoldStart, { capture: true, passive: true });
+    window.addEventListener('touchend', onHoldEnd, { capture: true });
+    window.addEventListener('touchcancel', onHoldEnd, { capture: true });
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('pointerdown', onHoldStart, { capture: true });
+      window.removeEventListener('pointerup', onHoldEnd, { capture: true });
+      window.removeEventListener('pointercancel', onHoldEnd, { capture: true });
+      window.removeEventListener('touchstart', onHoldStart, { capture: true });
+      window.removeEventListener('touchend', onHoldEnd, { capture: true });
+      window.removeEventListener('touchcancel', onHoldEnd, { capture: true });
     };
   }, [onComplete, simulation]);
 

@@ -4033,6 +4033,7 @@ body {
     inset: 0 !important;
     z-index: 70 !important;
     padding: 12px !important;
+    pointer-events: auto !important;
     touch-action: none !important;
     -webkit-touch-callout: none !important;
     -webkit-user-select: none !important;
