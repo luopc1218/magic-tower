@@ -3346,6 +3346,94 @@ body {
   text-shadow: 0 1px 6px #000;
 }
 
+.aaa-title-root.is-press-any {
+  cursor: pointer;
+}
+
+.aaa-title-root.is-press-any .aaa-title-scrim {
+  background:
+    radial-gradient(circle at 50% 48%, rgba(8, 6, 9, 0.25) 0%, rgba(6, 5, 8, 0.72) 72%, rgba(4, 3, 6, 0.90) 100%),
+    linear-gradient(180deg, rgba(5, 4, 7, 0.50) 0%, transparent 28%, transparent 66%, rgba(5, 4, 7, 0.85) 100%);
+}
+
+.aaa-press-stage {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 54px;
+  text-align: center;
+  animation: aaaFadeIn 0.55s ease-out;
+}
+
+.aaa-press-logo {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.aaa-press-logo .aaa-logo-main {
+  padding-left: 20px;
+}
+
+.aaa-press-rule {
+  justify-content: center;
+}
+
+.aaa-press-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 36px;
+  border-top: 1px solid rgba(230, 189, 100, 0.28);
+  border-bottom: 1px solid rgba(230, 189, 100, 0.28);
+  background: linear-gradient(90deg, transparent 0%, rgba(16, 11, 10, 0.56) 24%, rgba(16, 11, 10, 0.56) 76%, transparent 100%);
+  animation: aaaPressPulse 2.4s ease-in-out infinite;
+}
+
+.aaa-press-cn {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  padding-left: 6px;
+  color: #f9e4ae;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95), 0 0 18px rgba(240, 198, 104, 0.45);
+}
+
+.aaa-press-en {
+  font-family: Georgia, serif;
+  font-size: 10px;
+  letter-spacing: 3.6px;
+  padding-left: 3.6px;
+  color: rgba(212, 188, 142, 0.72);
+  text-shadow: 0 1px 8px #000;
+}
+
+.aaa-menu-reveal {
+  animation: aaaMenuReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes aaaPressPulse {
+  0%, 100% { opacity: 1; transform: translateY(0); }
+  50% { opacity: 0.48; transform: translateY(1px); }
+}
+
+@keyframes aaaFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes aaaMenuReveal {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 
 /* ============================================================
    经典开场前情提要（序幕黑底浮现演出）

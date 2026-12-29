@@ -65,6 +65,8 @@ if (splash) {
     setProgress(100, '准备就绪');
     window.setTimeout(() => {
       splash.style.opacity = '0';
+      (window as unknown as { __BOOT_READY__?: boolean }).__BOOT_READY__ = true;
+      window.dispatchEvent(new Event('mt:boot-ready'));
       window.setTimeout(() => splash.remove(), 460);
     }, 160);
   };
@@ -73,4 +75,8 @@ if (splash) {
     Promise.all([...keyUrls.map(preloadOne), audioStage]),
     new Promise<void>((resolve) => window.setTimeout(resolve, 2200)),
   ]).then(dismiss);
+} else {
+  // 开发模式无 boot-splash 时直接标记就绪，保留 Press Any Key 标题仪式感
+  (window as unknown as { __BOOT_READY__?: boolean }).__BOOT_READY__ = true;
+  window.dispatchEvent(new Event('mt:boot-ready'));
 }

@@ -109,6 +109,7 @@ function ensureAllFloors(snap: GameSnapshot): GameSnapshot {
 
 export default function App() {
   const [inTitle, setInTitle] = useState(true);
+  const [titleEntered, setTitleEntered] = useState(false);
   const [inPrologue, setInPrologue] = useState(false);
   const [game, setGame] = useState<GameSnapshot>(() => {
     const auto = loadAutoSnapshot();
@@ -213,21 +214,12 @@ export default function App() {
     sound.setAudioProfile(settings.audioProfile);
   }, [settings.audioProfile]);
 
-  // 主菜单、前情提要与第一层（0F）共用同一套 BGM；首次交互时自动解锁浏览器音频播放
+  // 主菜单、前情提要与第一层（0F）共用同一套 BGM；进入主菜单前（Press Any Key 封面）等待玩家点击/按键再同步解锁响起
   useEffect(() => {
+    if (inTitle && !titleEntered) return;
     const targetFloor = inTitle || inPrologue ? 0 : game.currentFloor;
     sound.playFloorBgm(targetFloor);
-    if (!inTitle && !inPrologue) return;
-    const unlock = () => {
-      sound.playFloorBgm(0);
-    };
-    window.addEventListener('pointerdown', unlock, { once: true });
-    window.addEventListener('keydown', unlock, { once: true });
-    return () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-    };
-  }, [inTitle, inPrologue, game.currentFloor]);
+  }, [inTitle, titleEntered, inPrologue, game.currentFloor]);
 
   // 每次状态变更自动持久化，确保刷新页面点击“继续游戏”100% 精确还原现场
   useEffect(() => {
@@ -1797,7 +1789,13 @@ export default function App() {
           autoSave={autoSave}
           settings={settings}
           muted={muted}
+          entered={titleEntered}
           disabled={showSaveLoad || showSettings}
+          onEnterTitle={() => {
+            setTitleEntered(true);
+            sound.uiConfirm();
+            sound.playFloorBgm(0);
+          }}
           onStartNew={() => {
             setInTitle(false);
             setInPrologue(true);

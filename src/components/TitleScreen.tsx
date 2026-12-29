@@ -9,7 +9,9 @@ interface TitleScreenProps {
   autoSave: GameSnapshot | null;
   settings: GameSettings;
   muted: boolean;
+  entered: boolean;
   disabled: boolean;
+  onEnterTitle: () => void;
   onStartNew: () => void;
   onContinue: () => void;
   onOpenLoad: () => void;
@@ -26,10 +28,14 @@ const EMBERS = Array.from({ length: 22 }, (_, i) => ({
   warm: i % 3 !== 0,
 }));
 
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab']);
+
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   autoSave,
   muted,
+  entered,
   disabled,
+  onEnterTitle,
   onStartNew,
   onContinue,
   onOpenLoad,
@@ -56,13 +62,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   );
 
   const [selected, setSelected] = useState(0);
-  const [audioLocked, setAudioLocked] = useState(() => sound.isSuspended());
+  const [bootReady, setBootReady] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return (
+      Boolean((window as unknown as { __BOOT_READY__?: boolean }).__BOOT_READY__) ||
+      !document.getElementById('boot-splash')
+    );
+  });
 
   useEffect(() => {
-    return sound.onAudioStateChange((suspended) => {
-      setAudioLocked(suspended);
-    });
-  }, []);
+    if (bootReady) return;
+    const onReady = () => setBootReady(true);
+    window.addEventListener('mt:boot-ready', onReady, { once: true });
+    return () => window.removeEventListener('mt:boot-ready', onReady);
+  }, [bootReady]);
 
   useEffect(() => {
     if (selected >= options.length) {
@@ -70,8 +83,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     }
   }, [options.length, selected]);
 
+  // 阶段一：加载完成后「按任意键或点击继续」封面，任意交互同步解锁音频并展开主菜单
   useEffect(() => {
-    if (disabled) return;
+    if (entered || !bootReady || disabled) return;
+    const triggerEnter = () => {
+      onEnterTitle();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (MODIFIER_KEYS.has(e.key)) return;
+      e.preventDefault();
+      triggerEnter();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [entered, bootReady, disabled, onEnterTitle]);
+
+  // 阶段二：主菜单键盘导航
+  useEffect(() => {
+    if (!entered || disabled) return;
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k === 'arrowup' || k === 'w') {
@@ -97,10 +128,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [disabled, options, selected, onOpenSettings, onToggleMute]);
+  }, [entered, disabled, options, selected, onOpenSettings, onToggleMute]);
 
   return (
-    <div className="aaa-title-root">
+    <div
+      className={`aaa-title-root ${entered ? 'is-menu' : 'is-press-any'}`}
+      onClick={!entered && bootReady ? onEnterTitle : undefined}
+    >
       {/* 全屏手绘哥特魔塔主视觉插画 + 缓慢呼吸推镜 */}
       <div
         className="aaa-title-art"
@@ -125,53 +159,77 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         ))}
       </div>
 
-      {/* 左侧无框沉浸式主菜单排布 */}
-      <div className="aaa-title-stage">
-        <div className="aaa-logo-block">
-          <div className="aaa-logo-kicker">TOWER OF THE SORCERER</div>
-          <h1 className="aaa-logo-main">魔 塔</h1>
-          <div className="aaa-logo-rule">
-            <span className="aaa-rule-bar" />
-            <span className="aaa-rule-gem">◆</span>
-            <span className="aaa-rule-ver">v1.0 · HD-2D</span>
-            <span className="aaa-rule-bar short" />
+      {!entered ? (
+        /* 单机风格 Press Any Key 标题封面 */
+        <div className="aaa-press-stage">
+          <div className="aaa-logo-block aaa-press-logo">
+            <div className="aaa-logo-kicker">TOWER OF THE SORCERER</div>
+            <h1 className="aaa-logo-main">魔 塔</h1>
+            <div className="aaa-logo-rule aaa-press-rule">
+              <span className="aaa-rule-bar" />
+              <span className="aaa-rule-gem">◆</span>
+              <span className="aaa-rule-ver">v1.0 · HD-2D</span>
+              <span className="aaa-rule-gem">◆</span>
+              <span className="aaa-rule-bar" />
+            </div>
+          </div>
+
+          <div className="aaa-press-prompt" role="button" tabIndex={0}>
+            <span className="aaa-press-cn">按任意键或点击屏幕继续</span>
+            <span className="aaa-press-en">PRESS ANY KEY OR CLICK TO CONTINUE</span>
           </div>
         </div>
+      ) : (
+        <>
+          {/* 左侧无框沉浸式主菜单排布 */}
+          <div className="aaa-title-stage aaa-menu-reveal">
+            <div className="aaa-logo-block">
+              <div className="aaa-logo-kicker">TOWER OF THE SORCERER</div>
+              <h1 className="aaa-logo-main">魔 塔</h1>
+              <div className="aaa-logo-rule">
+                <span className="aaa-rule-bar" />
+                <span className="aaa-rule-gem">◆</span>
+                <span className="aaa-rule-ver">v1.0 · HD-2D</span>
+                <span className="aaa-rule-bar short" />
+              </div>
+            </div>
 
-        <nav className="aaa-menu" aria-label="主菜单">
-          {options.map((opt, idx) => {
-            const active = idx === selected;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                className={`aaa-menu-btn ${active ? 'active' : ''}`}
-                onMouseEnter={() => {
-                  if (selected !== idx) sound.uiMove();
-                  setSelected(idx);
-                }}
-                onClick={() => {
-                  sound.uiConfirm();
-                  opt.action();
-                }}
-              >
-                <span className="aaa-menu-gem">{active ? '◆' : ''}</span>
-                <span className="aaa-menu-text">{opt.label}</span>
-                {opt.meta && <span className="aaa-menu-meta">{opt.meta}</span>}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
+            <nav className="aaa-menu" aria-label="主菜单">
+              {options.map((opt, idx) => {
+                const active = idx === selected;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`aaa-menu-btn ${active ? 'active' : ''}`}
+                    onMouseEnter={() => {
+                      if (selected !== idx) sound.uiMove();
+                      setSelected(idx);
+                    }}
+                    onClick={() => {
+                      sound.uiConfirm();
+                      opt.action();
+                    }}
+                  >
+                    <span className="aaa-menu-gem">{active ? '◆' : ''}</span>
+                    <span className="aaa-menu-text">{opt.label}</span>
+                    {opt.meta && <span className="aaa-menu-meta">{opt.meta}</span>}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
 
-      {/* 左下角极简音频开关（浏览器未解锁自动播放时轻提示，点击任意处 0ms 瞬时出声） */}
-      <button type="button" className="aaa-mute-pill" onClick={onToggleMute}>
-        {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-        <span>{muted ? '已静音' : audioLocked ? '点击任意处开启音乐' : '音效开'}</span>
-      </button>
+          {/* 左下角极简音频开关 */}
+          <button type="button" className="aaa-mute-pill" onClick={onToggleMute}>
+            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+            <span>{muted ? '已静音' : '音效开'}</span>
+          </button>
 
-      {/* 右下角极简操作提示 */}
-      <div className="aaa-corner-hint">↑↓ / 鼠标选择 · Enter / 点击进入</div>
+          {/* 右下角极简操作提示 */}
+          <div className="aaa-corner-hint">↑↓ / 鼠标选择 · Enter / 点击进入</div>
+        </>
+      )}
     </div>
   );
 };
