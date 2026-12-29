@@ -400,13 +400,87 @@ export const UI = {
   btnContinueExplore: { zh: '继续探索', en: 'Keep Exploring', ja: '探索を続ける' },
 } as const;
 
-/** 将游戏运行时事件/日志/提示文本按当前语言本地化（中文原样返回，英/日文精准翻译并替换实体名） */
+/** 将游戏运行时事件/日志/提示/飘字按当前语言完整本地化（中文原样返回，英/日文全量精准翻译并零残余汉字） */
 export function translateRuntimeMessage(raw: string, lang: Language = currentLanguage): string {
   if (lang === 'zh' || !raw) return raw;
 
   let out = raw;
 
-  // 1. 替换中文魔物名与道具名（按长度降序，避免子串误替换）
+  // 1. 优先匹配完整长句与带参数的动态事件模板（在替换词条之前匹配，避免局部替换破坏句式）
+  const sentenceMap: Array<[RegExp, string, string]> = [
+    [/^踏入魔塔，与上方仙子对话开始冒险$/, 'Entered the Magic Tower. Talk to the Fairy ahead to begin!', '魔法の塔へ入った。上の妖精に話しかけて冒険を始めよう！'],
+    [/^与上方仙子对话开始冒险$/, 'Talk to the Fairy ahead to begin your adventure', '上の妖精に話しかけて冒険を始めよう'],
+    [/^仙子赠予黄、蓝、红钥匙各\s*1\s*把，并让开了道路！$/, 'The Fairy gave you 1 Yellow, Blue, and Red Key and cleared the path!', '妖精から黄・青・赤の鍵を各1本受け取り、道が開かれた！'],
+    [/^仙子祝福生效！生命、攻击、防御全部提升\s*1\/3！$/, 'Fairy Blessing active! HP, ATK, and DEF all increased by 1/3!', '妖精の祝福が発動！HP・攻撃・防御がすべて1/3上昇した！'],
+    [/^小偷帮你打开了第\s*2\s*层的铁门与密室暗门！快回去救出老人与商人吧！$/, 'The Thief unlocked the hidden doors on 2F! Go rescue the Elder and Merchant!', '盗賊が2階の隠し扉を開けてくれた！老人と商人を助けに行こう！'],
+    [/^小偷用星光神榔凿开了第\s*18\s*层公主房间的隐藏通道！$/, 'The Thief smashed open the hidden passage to the Princess on 18F!', '盗賊が星光の神槌で18階の姫の部屋への隠し通路を切り開いた！'],
+    [/^小偷凿开了左右两扇封墙，【王之宝库】已彻底开启！$/, 'The Thief smashed both walls open—the King’s Treasury is unlocked!', '盗賊が左右の壁をぶち抜き、【王の宝庫】が完全に開かれた！'],
+    [/^仙子唤醒【冰之灵杖】！21F 通往第 22 层的隐藏阶梯已开启！$/, 'Ice Wand awakened! The hidden stairs from 21F to 22F are now open!', '【氷の霊杖】が目覚めた！21階から22階への隠し階段が開かれた！'],
+    [/^仙子唤醒了神秘宝物，获得【冰之灵杖】！22F 隐藏线已激活！$/, 'The Fairy awakened the Mystery Relic into the Ice Wand!', '妖精が神秘の宝物を目覚めさせ、【氷の霊杖】を手に入れた！'],
+    [/^获得【神秘宝物】！请带回 0F 交给仙子唤醒其真正力量！$/, 'Obtained Mystery Relic! Bring it to the Fairy on 0F to awaken it!', '【神秘の宝物】を入手！0階の妖精に届けて真の力を目覚めさせよう！'],
+    [/^18F 右下角出现了通往第 19 层的隐藏阶梯！$/, 'A hidden staircase to 19F appeared in the southeast corner of 18F!', '18階の南東に19階へ続く隠し階段が現れた！'],
+    [/^击败 16F 红衣魔王！魔气震荡，高层精锐魔物全属性提升了 1\/3！$/, 'Defeated the 16F Crimson Lord! Elite upper-floor monsters grew 1/3 stronger!', '16階の紅衣の魔王を討伐！上層の精鋭魔物が1/3強化された！'],
+    [/^击败 19F 冥灵魔王！21F 王座的真·冥灵魔王已全面觉醒强化！$/, 'Defeated the 19F Demon King! The true Demon King on 21F has awakened!', '19階の冥霊魔王を討伐！21階玉座の真・冥霊魔王が覚醒した！'],
+    [/^深渊血影已陨落！可以返回 18F 找公主撤离魔塔了$/, 'Blood Shadow defeated! Return to 18F to escort the Princess out.', 'ブラッドシャドウ討伐！18階の姫のもとへ戻ろう。'],
+    [/^传说级太古魔龙已陨落！$/, 'The legendary Ancient Dragon has fallen!', '伝説の太古の魔竜がついに倒れた！'],
+    [/^最初的勇者之梦魇已消散$/, 'The Nightmare of the First Hero has vanished.', '始まりの勇者の悪夢が消え去った。'],
+    [/^已救出真正的公主！$/, 'Rescued the true Princess!', '真の王女を救い出した！'],
+    [/^真公主已获救！$/, 'True Princess Rescued!', '真の王女救出！'],
+    [/^魔龙之门开启！$/, 'Dragon Gate Opened!', '魔竜の門が開いた！'],
+    [/^三灵杖破开了 24F 魔龙之门！前往 22F 找仙子即可再次挑战太古魔龙！$/, 'The Three Wands opened the 24F Dragon Gate! Visit the Fairy on 22F to face the Dragon!', '三霊杖が24階の魔竜の門を開いた！22階の妖精から太古の魔竜へ挑める！'],
+    [/^这扇古老的机关铁门紧闭着，纹丝不动。$/, 'This ancient mechanical iron gate is sealed shut.', 'この古の仕掛け鉄門は固く閉ざされている。'],
+    [/^机关铁门无法直接打开（去第 4 层找小偷帮忙）$/, 'Cannot open this iron gate directly (ask the Thief on 4F for help).', '鉄門は直接開けられない（4階の盗賊に頼もう）。'],
+    [/^15F 神秘老人已将圣光剑交给你$/, 'The 15F Elder already gave you the Holy Sword.', '15階の謎の老人からはすでに聖光の剣を受け取っている。'],
+    [/^15F 神秘商人已将星光盾卖给你$/, 'The 15F Merchant already sold you the Starlight Shield.', '15階の謎の商人からはすでに星光の盾を購入している。'],
+    [/^发现暗道！$/, 'Secret Passage!', '隠し通路発見！'],
+    [/^发现了隐藏通道$/, 'Discovered a hidden passage!', '隠し通路を発見した！'],
+    [/^打不过！$/, 'Too Strong!', '勝てない！'],
+    [/^无伤！\+(\d+)金$/, '0 Dmg! +$1G', '無傷！+$1G'],
+    [/^暴击省(\d+)血!\s*-(\d+)$/, 'CRIT saved $1! -$2', '会心 $1軽減! -$2'],
+    [/^实力不足，暂时无法击败「(.+?)」！$/, 'Not strong enough to defeat "$1" yet!', '実力不足で「$1」にまだ勝てない！'],
+    [/^无法对「(.+?)」破防（需要攻击 > (\d+)）！$/, 'Cannot pierce "$1" (need ATK > $2)!', '「$1」の防御を貫通できない（攻撃 > $2 必要）！'],
+    [/^生命不足以击败「(.+?)」（预计战损 (\d+)）！$/, 'Not enough HP to defeat "$1" (est. dmg $2)!', 'HP不足で「$1」に勝てない（予測被ダメ $2）！'],
+    [/^击败「(.+?)」战损 (\d+) · 暴击×(\d+)\(省血(\d+)\) · 金\+(\d+) 经\+(\d+)$/, 'Defeated "$1" (-$2 HP, CRIT×$3 saved $4) · +$5G +$6 EXP', '「$1」討伐（-$2 HP・会心×$3 $4軽減）· +$5G +$6 EXP'],
+    [/^击败「(.+?)」战损 (\d+) · 暴击×(\d+) · 金\+(\d+) 经\+(\d+)$/, 'Defeated "$1" (-$2 HP, CRIT×$3) · +$4G +$5 EXP', '「$1」討伐（-$2 HP・会心×$3）· +$4G +$5 EXP'],
+    [/^击败「(.+?)」战损 (\d+) · 金\+(\d+) 经\+(\d+)$/, 'Defeated "$1" (-$2 HP) · +$3G +$4 EXP', '「$1」討伐（-$2 HP）· +$3G +$4 EXP'],
+    [/^已传送至【最终圣域】！直面太古魔龙！$/, 'Warped to the Final Sanctum! Face the Ancient Dragon!', '【最終聖域】へ転送！太古の魔竜と対峙せよ！'],
+    [/^已传送至【最终圣域】！直面深渊血影！$/, 'Warped to the Final Sanctum! Face the Blood Shadow!', '【最終聖域】へ転送！ブラッドシャドウと対峙せよ！'],
+    [/^已存入存档\s*#(\d+)$/, 'Saved to Slot #$1', 'スロット #$1 にセーブした'],
+    [/^已读取存档\s*#(\d+)$/, 'Loaded Slot #$1', 'スロット #$1 をロードした'],
+    [/^读取存档\s*#(\d+)$/, 'Loaded Slot #$1', 'スロット #$1 をロードした'],
+    [/^继续\s*(B?\d+F)$/, 'Resumed on $1', '$1 から再開'],
+    [/^已撤回上一步$/, 'Undid last step', '一手前に戻した'],
+    [/^使用黄钥匙打开了大门$/, 'Opened Yellow Door', '黄の鍵で扉を開けた'],
+    [/^使用蓝钥匙打开了大门$/, 'Opened Blue Door', '青の鍵で扉を開けた'],
+    [/^使用红钥匙打开了大门$/, 'Opened Red Door', '赤の鍵で扉を開けた'],
+    [/^缺少黄钥匙！?$/, 'Need a Yellow Key!', '黄の鍵が足りない！'],
+    [/^缺少蓝钥匙！?$/, 'Need a Blue Key!', '青の鍵が足りない！'],
+    [/^缺少红钥匙！?$/, 'Need a Red Key!', '赤の鍵が足りない！'],
+    [/^全钥匙\s*\+1$/, 'All Keys +1', '全鍵 +1'],
+    [/^圣水\s*[·・]?\s*生命翻倍！?$/, 'Holy Water · HP ×2!', '聖水・HP2倍！'],
+    [/^圣水\s*HP×2！?$/, 'Holy Water HP×2!', '聖水 HP×2！'],
+    [/^获得十字架！?$/, 'Obtained Lucky Cross!', '幸運の十字架を入手！'],
+    [/^已传送至\s*(.+)$/, 'Warped to $1', '$1 へ転送した'],
+    [/^小飞羽\s*Lv\+1！?$/, 'Small Feather Lv+1!', '小飛羽 Lv+1！'],
+    [/^大飞羽\s*Lv\+3！?$/, 'Great Feather Lv+3!', '大飛羽 Lv+3！'],
+    [/^尚未获得【.*?】（位于第\s*1\s*层）$/, 'Sacred Emblem not found yet (on 1F)', '聖光徽をまだ入手していない（1階）'],
+    [/^尚未获得【.*?】（位于第\s*7\s*层）$/, 'Wind Compass not found yet (on 7F)', '風の羅針盤をまだ入手していない（7階）'],
+    [/^冥灵魔王的结界封锁了.*?！$/, 'The Demon King’s barrier seals the Wind Compass!', '冥霊魔王の結界が風の羅針盤を封じている！'],
+    [/^金币不足！$/, 'Not enough Gold!', 'ゴールドが足りない！'],
+    [/^经验不足！$/, 'Not enough EXP!', '経験値が足りない！'],
+    [/^钥匙不足！$/, 'Not enough Keys!', '鍵が足りない！'],
+    [/^空手$/, 'Unarmed', '素手'],
+    [/^无盾$/, 'No Shield', '盾なし'],
+  ];
+
+  for (const [rx, enStr, jaStr] of sentenceMap) {
+    if (rx.test(out)) {
+      out = out.replace(rx, lang === 'en' ? enStr : jaStr);
+      break;
+    }
+  }
+
+  // 2. 替换中文魔物名、道具名、楼层名与副标题（按长度降序，避免子串误替换）
   const pairs: Array<[string, string]> = [];
   for (const entry of Object.values(MONSTER_NAMES)) {
     if (entry.zh && entry[lang]) pairs.push([entry.zh, entry[lang]]);
@@ -425,37 +499,20 @@ export function translateRuntimeMessage(raw: string, lang: Language = currentLan
     }
   }
 
-  // 2. 高频句式与事件短语精准替换
-  const phraseMap: Array<[RegExp, string, string]> = [
-    [/与上方仙子对话开始冒险/, 'Talk to the Fairy ahead to begin your adventure', '上の妖精に話しかけて冒険を始めよう'],
-    [/仙子赠予黄、蓝、红钥匙各\s*1\s*把，并让开了道路！/, 'The Fairy gave you 1 Yellow, Blue, and Red Key and cleared the path!', '妖精から黄・青・赤の鍵を各1本受け取り、道が開かれた！'],
-    [/使用黄钥匙打开了大门/, 'Opened Yellow Door', '黄の鍵で扉を開けた'],
-    [/使用蓝钥匙打开了大门/, 'Opened Blue Door', '青の鍵で扉を開けた'],
-    [/使用红钥匙打开了大门/, 'Opened Red Door', '赤の鍵で扉を開けた'],
-    [/缺少黄钥匙！/, 'Need a Yellow Key!', '黄の鍵が足りない！'],
-    [/缺少蓝钥匙！/, 'Need a Blue Key!', '青の鍵が足りない！'],
-    [/缺少红钥匙！/, 'Need a Red Key!', '赤の鍵が足りない！'],
-    [/这扇机关铁门无法直接打开/, 'This mechanical iron gate cannot be opened directly', 'この仕掛け鉄門は直接開けられない'],
-    [/已撤回上一步/, 'Undid last step', '一手前に戻した'],
-    [/已存入存档\s*#(\d+)/, 'Saved to Slot #$1', 'スロット #$1 にセーブした'],
-    [/已读取存档\s*#(\d+)/, 'Loaded Slot #$1', 'スロット #$1 をロードした'],
-    [/已继续上次冒险/, 'Resumed your last adventure', '前回の冒険を再開した'],
-    [/尚未获得【.*?】（位于第\s*1\s*层）/, 'Sacred Emblem not found yet (on 1F)', '聖光徽をまだ入手していない（1階）'],
-    [/尚未获得【.*?】（位于第\s*7\s*层）/, 'Wind Compass not found yet (on 7F)', '風の羅針盤をまだ入手していない（7階）'],
-    [/冥灵魔王的结界封锁了.*?！/, 'The Demon King’s barrier seals the Wind Compass!', '冥霊魔王の結界が風の羅針盤を封じている！'],
-    [/金币不足！/, 'Not enough Gold!', 'ゴールドが足りない！'],
-    [/经验不足！/, 'Not enough EXP!', '経験値が足りない！'],
-    [/钥匙不足！/, 'Not enough Keys!', '鍵が足りない！'],
-    [/发现暗墙！/, 'Secret wall opened!', '隠し壁を発見した！'],
-    [/无法破防/, 'Cannot pierce defense', '防御を貫通できない'],
-    [/打不过/, 'Too strong to defeat', '勝てない'],
-    [/击败了\s*/, 'Defeated ', '討伐：'],
-    [/讨伐\s*/, 'Slain ', '討伐：'],
-    [/获得了\s*/, 'Obtained ', '入手：'],
-    [/获得\s*/, 'Obtained ', '入手：'],
-    [/拾取\s*/, 'Picked up ', '入手：'],
-    [/抵达\s*/, 'Arrived at ', '到着：'],
-    [/传送至\s*/, 'Warped to ', '移動：'],
+  // 3. 通用动词、属性词与标点兜底替换，确保英文/日文模式下零漏网中文
+  const tailMap: Array<[RegExp, string, string]> = [
+    [/2F 老人赠予/g, '2F Elder gifted ', '2階の老人から入手：'],
+    [/2F 商人赠予/g, '2F Merchant gifted ', '2階の商人から入手：'],
+    [/购得/g, 'Bought ', '購入：'],
+    [/出售/g, 'Sold ', '売却：'],
+    [/获得了\s*/g, 'Obtained ', '入手：'],
+    [/获得\s*/g, 'Obtained ', '入手：'],
+    [/拾取\s*/g, 'Picked up ', '入手：'],
+    [/抵达\s*/g, 'Arrived at ', '到着：'],
+    [/十字架/g, 'Lucky Cross', '幸運の十字架'],
+    [/已传送至\s*/g, 'Warped to ', '転送：'],
+    [/传送至\s*/g, 'Warped to ', '移動：'],
+    [/提升\s*(\d+)\s*级/g, 'Level +$1', 'Lv +$1'],
     [/生命/g, 'HP', 'HP'],
     [/攻击/g, 'ATK', '攻撃'],
     [/防御/g, 'DEF', '防御'],
@@ -464,9 +521,20 @@ export function translateRuntimeMessage(raw: string, lang: Language = currentLan
     [/等级/g, 'Lv', 'Lv'],
     [/战损/g, 'Dmg', '被ダメ'],
     [/暴击/g, 'CRIT', '会心'],
+    [/攻([+-])/g, 'ATK$1', '攻撃$1'],
+    [/防([+-])/g, 'DEF$1', '防御$1'],
+    [/血([+-])/g, 'HP$1', 'HP$1'],
+    [/金([+-])/g, 'G$1', 'G$1'],
+    [/经([+-])/g, 'EXP$1', 'EXP$1'],
+    [/【/g, '[', '【'],
+    [/】/g, ']', '】'],
+    [/：/g, ': ', '：'],
+    [/！/g, '!', '！'],
+    [/（/g, ' (', '（'],
+    [/）/g, ')', '）'],
   ];
 
-  for (const [rx, enStr, jaStr] of phraseMap) {
+  for (const [rx, enStr, jaStr] of tailMap) {
     out = out.replace(rx, lang === 'en' ? enStr : jaStr);
   }
   return out;

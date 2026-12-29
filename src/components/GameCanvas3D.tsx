@@ -25,6 +25,7 @@ import {
   TiltShiftShader,
 } from '../engine/threeTextures';
 import type { GraphicsQuality } from '../engine/settings';
+import { getLanguage } from '../engine/i18n';
 import type { HeroMotion } from './GameCanvas';
 
 const GRID_SIZE = 11;
@@ -710,7 +711,8 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
                 let label = '???';
                 let color = '#ef4444';
                 if (!prev.canWin && prev.damage === Infinity) {
-                  label = '破防×';
+                  const curLang = getLanguage();
+                label = curLang === 'en' ? 'NO DMG' : curLang === 'ja' ? '貫通×' : '破防×';
                   color = '#fb7185';
                 } else if (!prev.canWin) {
                   label = `${prev.damage}`;

@@ -160,13 +160,14 @@ export default function App() {
             : text.includes('抵达') || text.includes('打开') || text.includes('发现') || text.includes('传送') || text.includes('封印')
               ? 'event'
               : 'system';
-    const localizedText = translateRuntimeMessage(text, getLanguage());
     const id = logIdRef.current++;
+    // 存入原始日志文本，在 StatusPanel 中按当前语言实时翻译（切换语言时历史日志同步切换！）
     setActionLogs((prev) => [
       ...prev.slice(-79),
-      { id, floor: fl, text: localizedText, kind },
+      { id, floor: fl, text, kind },
     ]);
     // 同步在屏幕中央偏上方弹出一次醒目提示，2.6 秒后自动淡出消失
+    const localizedText = translateRuntimeMessage(text, getLanguage());
     const popupKind = isWarn ? 'warn' : kind;
     setScreenPopups((prev) => [...prev.slice(-2), { id, text: localizedText, kind: popupKind }]);
     window.setTimeout(() => {
@@ -273,9 +274,10 @@ export default function App() {
   const spawnFloat = useCallback((x: number, y: number, text: string, color: string) => {
     const id = effectIdRef.current++;
     const now = performance.now();
+    const localized = translateRuntimeMessage(text, getLanguage());
     setFloatingEffects((prev) => [
       ...prev.filter((e) => now - e.createdAt < 950),
-      { id, x, y, text, color, createdAt: now },
+      { id, x, y, text: localized, color, createdAt: now },
     ]);
   }, []);
 

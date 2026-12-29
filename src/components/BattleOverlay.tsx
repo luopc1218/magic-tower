@@ -165,7 +165,7 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
         setMonsterPhase(isCrit ? 'crit_hit' : 'hit');
         setIsCritFlash(isCrit);
         setSlashKey((k) => k + 1);
-        setMonsterPopup(isCrit ? `暴击! -${dmg}` : `-${dmg}`);
+        setMonsterPopup(isCrit ? `${tr(UI.critHit, lang)}! -${dmg}` : `-${dmg}`);
         setMonsterHp(monsterHpAfter);
         await waitScaled(isCrit ? 115 : 65);
         if (cancelled) return;

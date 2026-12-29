@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { HeroState } from '../types/game';
 import { spriteUrl } from '../engine/spriteLoader';
-import { getFloorText, getItemName, tr, UI, useLang } from '../engine/i18n';
+import { getFloorText, getItemName, tr, translateRuntimeMessage, UI, useLang } from '../engine/i18n';
 
 export interface ActionLogEntry {
   id: number;
@@ -92,7 +92,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
               <span className="flog-fl">
                 [{entry.floor >= 27 ? `B${entry.floor - 26}F` : `${entry.floor}F`}]
               </span>
-              <span className="flog-txt">{entry.text}</span>
+              <span className="flog-txt">{translateRuntimeMessage(entry.text, lang)}</span>
             </div>
           ))}
         </div>
@@ -136,14 +136,14 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
 
           {/* 下排：暗黑2 经典腰带槽位（武器 / 盾牌 / 三色钥匙 / 圣物与灵杖） */}
           <div className="dock-belt-strip">
-            <div className={`belt-slot equip tier-${hero.weaponTier}`} title={hero.weaponName}>
+            <div className={`belt-slot equip tier-${hero.weaponTier}`} title={translateRuntimeMessage(hero.weaponName, lang)}>
               {hero.weaponTier > 0 ? (
                 <img src={spriteUrl(WEAPON_ICON[hero.weaponTier])} alt="" />
               ) : (
                 <span className="belt-empty">{tr(UI.fist, lang)}</span>
               )}
             </div>
-            <div className={`belt-slot equip tier-${hero.shieldTier}`} title={hero.shieldName}>
+            <div className={`belt-slot equip tier-${hero.shieldTier}`} title={translateRuntimeMessage(hero.shieldName, lang)}>
               {hero.shieldTier > 0 ? (
                 <img src={spriteUrl(SHIELD_ICON[hero.shieldTier])} alt="" />
               ) : (

@@ -4,6 +4,7 @@ import App from './App';
 import './index.css';
 import { resolveAssetUrl, spriteRegistry, spriteUrl } from './engine/spriteLoader';
 import { sound } from './engine/sound';
+import { getLanguage } from './engine/i18n';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -41,14 +42,37 @@ if (splash) {
     setProgress(65 + Math.round((completed / totalTasks) * 35), text);
   };
 
-  setProgress(65, '正在预解码贴图与首曲背景音乐…');
+  const bootLang = getLanguage();
+  const bootTxt =
+    bootLang === 'en'
+      ? {
+          decodingAll: 'Pre-decoding sprites and BGM…',
+          decodingSprites: (d: number, t: number) => `Decoding core sprites (${d}/${t})…`,
+          audioReady: 'Audio ready…',
+          ready: 'Ready',
+        }
+      : bootLang === 'ja'
+        ? {
+            decodingAll: 'スプライトとBGMを準備中…',
+            decodingSprites: (d: number, t: number) => `コアスプライト読込中 (${d}/${t})…`,
+            audioReady: 'BGM準備完了…',
+            ready: '準備完了',
+          }
+        : {
+            decodingAll: '正在预解码贴图与首曲背景音乐…',
+            decodingSprites: (d: number, t: number) => `正在解码核心贴图 (${d}/${t})…`,
+            audioReady: '背景音乐已就绪…',
+            ready: '准备就绪',
+          };
+
+  setProgress(65, bootTxt.decodingAll);
 
   const preloadOne = (url: string) =>
     new Promise<void>((resolve) => {
       const img = new Image();
       const finish = () => {
         done += 1;
-        updateBar(audioReady ? `正在解码核心贴图 (${done}/${keyUrls.length})…` : '正在预解码背景音乐与贴图…');
+        updateBar(audioReady ? bootTxt.decodingSprites(done, keyUrls.length) : bootTxt.decodingAll);
         resolve();
       };
       img.onload = finish;
@@ -58,11 +82,11 @@ if (splash) {
 
   const audioStage = audioWarmupPromise.then(() => {
     audioReady = true;
-    updateBar('背景音乐已就绪…');
+    updateBar(bootTxt.audioReady);
   });
 
   const dismiss = () => {
-    setProgress(100, '准备就绪');
+    setProgress(100, bootTxt.ready);
     window.setTimeout(() => {
       splash.style.opacity = '0';
       (window as unknown as { __BOOT_READY__?: boolean }).__BOOT_READY__ = true;
