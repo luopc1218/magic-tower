@@ -1,95 +1,77 @@
-import { TileCell } from '../types/game';
+import { Direction, TileCell } from '../types/game';
 
-export interface Point {
-  x: number;
-  y: number;
-}
-
-const DIRS: Point[] = [
-  { x: 0, y: -1 },
-  { x: 0, y: 1 },
-  { x: -1, y: 0 },
-  { x: 1, y: 0 },
+const DIRS: Array<{ dx: number; dy: number; dir: Direction }> = [
+  { dx: 0, dy: -1, dir: 'up' },
+  { dx: 0, dy: 1, dir: 'down' },
+  { dx: -1, dy: 0, dir: 'left' },
+  { dx: 1, dy: 0, dir: 'right' },
 ];
 
-export function isPassableForWalk(cell: TileCell): boolean {
-  return cell.kind === 'floor' || cell.kind === 'stairs_up' || cell.kind === 'stairs_down';
-}
-
-export function isInteractable(cell: TileCell): boolean {
-  return (
-    cell.kind === 'monster' ||
-    cell.kind === 'item' ||
-    cell.kind === 'npc' ||
-    cell.kind === 'door_yellow' ||
-    cell.kind === 'door_blue' ||
-    cell.kind === 'door_red' ||
-    cell.kind === 'door_iron' ||
-    cell.kind === 'shop_center' ||
-    cell.kind === 'fake_wall'
-  );
+function isWalkableMidCell(cell: TileCell): boolean {
+  return cell.kind === 'floor';
 }
 
 /**
- * BFS 自动寻路（增强版）：
- * - 点击任意可达的地板、道具、怪物、门、NPC、楼梯、暗墙、商店均可精准寻路
- * - 中间点只经过纯 floor，绝不误触发途中怪物、道具或楼梯
- * - 若点击的是相邻格（哪怕是暗墙/门/怪），直接返回单步路径立即触发交互
+ * 移动端/点击寻路（BFS）：
+ * - 点击相邻格：直接返回一步移动（正常触发开门/战斗/对话/拾取/上下楼）
+ * - 点击远处地板/道具/楼梯/NPC/商店：沿纯空地自动寻路走过去（对 NPC/商店自动执行最后一步交互）
+ * - 点击远处怪物/未开锁的门：自动走到最近相邻安全格停下，防止手滑误撞高伤怪或误耗钥匙
  */
-export function findPath(
+export function findPathToTile(
   grid: TileCell[][],
-  start: Point,
-  target: Point
-): Point[] | null {
-  const height = grid.length;
-  const width = grid[0].length;
-  if (target.x < 0 || target.x >= width || target.y < 0 || target.y >= height) {
-    return null;
+  startX: number,
+  startY: number,
+  targetX: number,
+  targetY: number
+): Direction[] {
+  const h = grid.length;
+  const w = grid[0]?.length ?? 0;
+  if (targetX < 0 || targetY < 0 || targetX >= w || targetY >= h) return [];
+  if (startX === targetX && startY === targetY) return [];
+
+  const manhattan = Math.abs(targetX - startX) + Math.abs(targetY - startY);
+  if (manhattan === 1) {
+    const dx = targetX - startX;
+    const dy = targetY - startY;
+    const hit = DIRS.find((d) => d.dx === dx && d.dy === dy);
+    return hit ? [hit.dir] : [];
   }
-  if (start.x === target.x && start.y === target.y) return [];
 
-  const targetCell = grid[target.y][target.x];
-  const canEndOnTarget = isPassableForWalk(targetCell) || isInteractable(targetCell);
-  if (!canEndOnTarget) return null;
-
-  // 如果就在相邻 1 格，直接走过去交互
-  if (Math.abs(start.x - target.x) + Math.abs(start.y - target.y) === 1) {
-    return [{ x: target.x, y: target.y }];
+  const targetCell = grid[targetY]?.[targetX];
+  if (!targetCell) return [];
+  if (targetCell.kind === 'wall' || targetCell.kind === 'lava' || targetCell.kind === 'starry') {
+    return [];
   }
 
-  const visited = new Set<string>();
-  const parent = new Map<string, Point>();
-  const queue: Point[] = [start];
-  visited.add(`${start.x},${start.y}`);
+  const stopAdjacent =
+    targetCell.kind === 'monster' ||
+    targetCell.kind === 'boss_part' ||
+    targetCell.kind.startsWith('door_');
+
+  const visited = new Set<string>([`${startX},${startY}`]);
+  const queue: Array<{ x: number; y: number; path: Direction[] }> = [
+    { x: startX, y: startY, path: [] },
+  ];
 
   while (queue.length > 0) {
-    const curr = queue.shift()!;
-    for (const d of DIRS) {
-      const nx = curr.x + d.x;
-      const ny = curr.y + d.y;
-      if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+    const cur = queue.shift()!;
+    for (const { dx, dy, dir } of DIRS) {
+      const nx = cur.x + dx;
+      const ny = cur.y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
       const key = `${nx},${ny}`;
       if (visited.has(key)) continue;
 
-      const isTarget = nx === target.x && ny === target.y;
-      const cell = grid[ny][nx];
-
-      if (!isTarget && cell.kind !== 'floor') continue;
-
-      visited.add(key);
-      parent.set(key, curr);
-
-      if (isTarget) {
-        const path: Point[] = [];
-        let p: Point | undefined = { x: nx, y: ny };
-        while (p && !(p.x === start.x && p.y === start.y)) {
-          path.push(p);
-          p = parent.get(`${p.x},${p.y}`);
-        }
-        return path.reverse();
+      if (nx === targetX && ny === targetY) {
+        return stopAdjacent ? cur.path : [...cur.path, dir];
       }
-      queue.push({ x: nx, y: ny });
+
+      const cell = grid[ny][nx];
+      if (!isWalkableMidCell(cell)) continue;
+      visited.add(key);
+      queue.push({ x: nx, y: ny, path: [...cur.path, dir] });
     }
   }
-  return null;
+
+  return [];
 }

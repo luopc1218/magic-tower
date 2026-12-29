@@ -139,7 +139,9 @@ export function resolveAssetUrl(pathWithQuery: string): string {
       if (embedded[clean]) return embedded[clean];
     }
   }
-  return pathWithQuery;
+  const base = import.meta.env.BASE_URL || '/';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  return `${normalizedBase}${pathWithQuery.replace(/^\//, '')}`;
 }
 
 export function spriteUrl(key: string): string {

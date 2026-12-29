@@ -418,10 +418,11 @@ export const SaveLoadModal: React.FC<{
   );
 };
 
-/* ================= 对话框（纯键盘 Space / Enter 推进，每句独立切换说话人与立绘） ================= */
+/* ================= 对话框（支持 Space / Enter 与触控点击推进，每句独立切换说话人与立绘） ================= */
 export const DialogueBox: React.FC<{
   dialogue: DialogueState;
-}> = ({ dialogue }) => {
+  onAdvance?: () => void;
+}> = ({ dialogue, onAdvance }) => {
   const isLast = dialogue.currentIndex >= dialogue.lines.length - 1;
   const currentLine = dialogue.lines[dialogue.currentIndex];
   const portraitMap: Record<DialogueState['lines'][number]['sprite'], string> = {
@@ -434,7 +435,7 @@ export const DialogueBox: React.FC<{
     boss: spriteUrl('m_nether_lord'),
   };
   return (
-    <div className="dialogue-overlay">
+    <div className="dialogue-overlay" onClick={onAdvance}>
       <div className="dialogue-box">
         <div className="dialogue-body-row">
           <div className="dialogue-portrait-frame">

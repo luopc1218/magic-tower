@@ -21,8 +21,8 @@ const jsMatch = indexHtml.match(/<script[^>]+src="([^"]+\.js)"[^>]*><\/script>/)
 if (!cssMatch || !jsMatch) {
   throw new Error('Could not locate built CSS or JS in dist/index.html');
 }
-const cssPath = path.join(distDir, cssMatch[1].replace(/^\//, ''));
-const jsPath = path.join(distDir, jsMatch[1].replace(/^\//, ''));
+const cssPath = path.join(distDir, cssMatch[1].replace(/^\.?\//, ''));
+const jsPath = path.join(distDir, jsMatch[1].replace(/^\.?\//, ''));
 const cssCode = fs.readFileSync(cssPath, 'utf8');
 const jsCode = fs.readFileSync(jsPath, 'utf8').replace(/<\/script>/gi, '<\\/script>');
 
@@ -78,7 +78,9 @@ const standaloneHtml = `<!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0808" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>魔塔 · HD-2D v1.0</title>
     <style>
       html,body{margin:0;padding:0;background:#0a0808;color:#e8d7b4;overflow:hidden}

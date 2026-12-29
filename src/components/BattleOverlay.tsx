@@ -220,7 +220,13 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
           : spriteUrl(`hero_g${sTier}`);
 
   return (
-    <div className="battle-overlay">
+    <div
+      className="battle-overlay"
+      onPointerDown={() => setHoldingSpace(true)}
+      onPointerUp={() => setHoldingSpace(false)}
+      onPointerCancel={() => setHoldingSpace(false)}
+      onPointerLeave={() => setHoldingSpace(false)}
+    >
       <div className={`battle-panel ${isCritFlash ? 'crit-shake' : ''}`}>
         <div className="battle-top-strip">
           <span className="battle-round">
@@ -232,7 +238,7 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
                 <Zap size={11} /> 4×
               </span>
             ) : (
-              <span className="battle-space-tip">按住 Space 4×</span>
+              <span className="battle-space-tip">按住 Space / 长按 4×</span>
             )}
           </span>
         </div>

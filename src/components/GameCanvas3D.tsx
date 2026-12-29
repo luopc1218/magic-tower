@@ -153,6 +153,7 @@ interface GameCanvas3DProps {
   doorAnimations: DoorAnimation[];
   floatingEffects: FloatingEffect[];
   combatFlashes: CombatFlash[];
+  onTileTap?: (x: number, y: number) => void;
 }
 
 export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
@@ -180,6 +181,8 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
   const doorFxGroupRef = useRef<THREE.Group | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const dirLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const pointerDownRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
   // 初始化 Three.js 场景、灯光、后期（Bloom + 移轴景深）与自适应全窗口主循环
   useEffect(() => {
@@ -197,6 +200,7 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
 
     // 八方旅人固定斜俯视透视相机（支持 Q/E 90° 平滑轨道旋转 + 紧贴跟随勇者）
     const camera = new THREE.PerspectiveCamera(34, initW / initH, 0.5, 65);
+    cameraRef.current = camera;
     const CAM_OFFSET_Y = 9.8;
     const CAM_RADIUS = 10.2;
     const camTarget = new THREE.Vector3(propsRef.current.hero.x, 0, propsRef.current.hero.y);
@@ -210,8 +214,11 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     rendererRef.current = renderer;
+    const isCoarsePointer =
+      typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
     const initQ = propsRef.current.graphicsQuality;
-    const dpr = Math.min(window.devicePixelRatio || 1, initQ === 'low' ? 1 : initQ === 'medium' ? 1.5 : 2);
+    const maxDpr = isCoarsePointer ? 1.5 : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, initQ === 'low' ? 1 : initQ === 'medium' ? 1.5 : maxDpr);
     renderer.setPixelRatio(dpr);
     renderer.setSize(initW, initH, false);
     renderer.shadowMap.enabled = initQ !== 'low';
@@ -603,10 +610,15 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
 
       const activeFlash = p.combatFlashes.find((f) => now - f.createdAt < 180);
       const shakeAmp = activeFlash ? (1 - (now - activeFlash.createdAt) / 180) * 0.18 : 0;
+      const curAspect = viewSizeRef.current.width / Math.max(1, viewSizeRef.current.height);
+      // 仅竖屏窄屏（aspect < 1）适度拉远镜头保证地图完整入镜；PC 宽屏严格为 1.0 零变化
+      const portraitZoom = curAspect < 1 ? Math.min(1.58, 0.94 / Math.max(0.55, curAspect)) : 1;
+      const effRadius = CAM_RADIUS * portraitZoom;
+      const effY = CAM_OFFSET_Y * portraitZoom;
       camera.position.set(
-        camTarget.x + Math.sin(currentYaw) * CAM_RADIUS + (Math.random() - 0.5) * shakeAmp,
-        CAM_OFFSET_Y,
-        camTarget.z + Math.cos(currentYaw) * CAM_RADIUS + (Math.random() - 0.5) * shakeAmp
+        camTarget.x + Math.sin(currentYaw) * effRadius + (Math.random() - 0.5) * shakeAmp,
+        effY,
+        camTarget.z + Math.cos(currentYaw) * effRadius + (Math.random() - 0.5) * shakeAmp
       );
       camera.lookAt(camTarget);
 
@@ -742,7 +754,10 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
     const dirLight = dirLightRef.current;
     if (renderer) {
       const q = props.graphicsQuality;
-      const dpr = Math.min(window.devicePixelRatio || 1, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2);
+      const isCoarsePointer =
+        typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+      const maxDpr = isCoarsePointer ? 1.5 : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, q === 'low' ? 1 : q === 'medium' ? 1.5 : maxDpr);
       renderer.setPixelRatio(dpr);
       renderer.shadowMap.enabled = q !== 'low';
       renderer.shadowMap.needsUpdate = true;
@@ -1121,8 +1136,45 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
     }
   }, [props.grid, props.theme, props.graphicsQuality, props.monsterFlags?.boss16Defeated, props.monsterFlags?.boss19Defeated]);
 
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!propsRef.current.onTileTap) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    pointerDownRef.current = { x: e.clientX, y: e.clientY, time: performance.now() };
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = pointerDownRef.current;
+    pointerDownRef.current = null;
+    const onTileTap = propsRef.current.onTileTap;
+    const camera = cameraRef.current;
+    const frame = frameRef.current;
+    if (!start || !onTileTap || !camera || !frame) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 14) return;
+    if (performance.now() - start.time > 450) return;
+
+    const rect = frame.getBoundingClientRect();
+    const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.08);
+    const hitPoint = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
+      const gx = Math.round(hitPoint.x);
+      const gy = Math.round(hitPoint.z);
+      if (gx >= 0 && gx <= 10 && gy >= 0 && gy <= 10) {
+        onTileTap(gx, gy);
+      }
+    }
+  };
+
   return (
-    <div ref={frameRef} className="canvas-frame canvas-3d-frame">
+    <div
+      ref={frameRef}
+      className="canvas-frame canvas-3d-frame"
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+    >
       <div ref={webglHostRef} className="webgl-host" />
       <canvas ref={hudCanvasRef} className="hud-overlay-canvas" />
     </div>

@@ -26,6 +26,8 @@ import {
 import { HeroMotion } from './components/GameCanvas';
 import { GameCanvas3D } from './components/GameCanvas3D';
 import { StatusPanel } from './components/StatusPanel';
+import { MobileControls } from './components/MobileControls';
+import { findPathToTile } from './engine/pathfinding';
 import { ActiveBattle, BattleOverlay, BattleResult } from './components/BattleOverlay';
 import { TitleScreen } from './components/TitleScreen';
 import { OpeningPrologue } from './components/OpeningPrologue';
@@ -184,6 +186,16 @@ export default function App() {
   const [cameraYawStep, setCameraYawStep] = useState(0);
   const cameraYawRef = useRef(0);
   cameraYawRef.current = cameraYawStep;
+  const autoPathRef = useRef<Direction[]>([]);
+  const autoPathTimerRef = useRef<number | null>(null);
+
+  const cancelAutoPath = useCallback(() => {
+    autoPathRef.current = [];
+    if (autoPathTimerRef.current !== null) {
+      window.clearTimeout(autoPathTimerRef.current);
+      autoPathTimerRef.current = null;
+    }
+  }, []);
   const [saveSlots, setSaveSlots] = useState(() => listSaveSlots(5));
 
   const [floatingEffects, setFloatingEffects] = useState<FloatingEffect[]>([]);
@@ -1573,8 +1585,153 @@ export default function App() {
     setToast('与上方仙子对话开始冒险');
   }, []);
 
+  // 战斗/对话/弹窗/切层时自动清空点格寻路队列
+  useEffect(() => {
+    if (inTitle || inPrologue || activeBattle || dialogue || activeShop || showBestiary || showFlyer || showSaveLoad || showSettings || showVictory) {
+      cancelAutoPath();
+    }
+  }, [
+    inTitle,
+    inPrologue,
+    activeBattle,
+    dialogue,
+    activeShop,
+    showBestiary,
+    showFlyer,
+    showSaveLoad,
+    showSettings,
+    showVictory,
+    game.currentFloor,
+    cancelAutoPath,
+  ]);
+
+  const handleTileTap = useCallback(
+    (tx: number, ty: number) => {
+      if (
+        inTitle ||
+        inPrologue ||
+        activeBattle ||
+        dialogue ||
+        activeShop ||
+        showBestiary ||
+        showFlyer ||
+        showSaveLoad ||
+        showSettings ||
+        showVictory
+      ) {
+        return;
+      }
+      cancelAutoPath();
+      const cur = gameRef.current;
+      const grid = cur.floors[cur.currentFloor];
+      if (!grid) return;
+      const path = findPathToTile(grid, cur.hero.x, cur.hero.y, tx, ty);
+      if (path.length === 0) return;
+
+      autoPathRef.current = path;
+      const deltaMap: Record<Direction, { dx: number; dy: number }> = {
+        up: { dx: 0, dy: -1 },
+        down: { dx: 0, dy: 1 },
+        left: { dx: -1, dy: 0 },
+        right: { dx: 1, dy: 0 },
+      };
+
+      const runNextStep = () => {
+        if (autoPathRef.current.length === 0) {
+          autoPathTimerRef.current = null;
+          return;
+        }
+        const waitMs = motionEndAtRef.current - performance.now();
+        if (waitMs > 4) {
+          autoPathTimerRef.current = window.setTimeout(runNextStep, waitMs + 4);
+          return;
+        }
+        const nextDir = autoPathRef.current.shift()!;
+        const { dx, dy } = deltaMap[nextDir];
+        const prevFloor = gameRef.current.currentFloor;
+        const prevX = gameRef.current.hero.x;
+        const prevY = gameRef.current.hero.y;
+        tryStep(dx, dy, nextDir);
+        // 若被阻挡、切层或仅剩最后一步，自动停止后续排队
+        if (
+          autoPathRef.current.length === 0 ||
+          gameRef.current.currentFloor !== prevFloor ||
+          (gameRef.current.hero.x === prevX && gameRef.current.hero.y === prevY)
+        ) {
+          autoPathRef.current = [];
+          autoPathTimerRef.current = null;
+          return;
+        }
+        autoPathTimerRef.current = window.setTimeout(runNextStep, 128);
+      };
+
+      runNextStep();
+    },
+    [
+      inTitle,
+      inPrologue,
+      activeBattle,
+      dialogue,
+      activeShop,
+      showBestiary,
+      showFlyer,
+      showSaveLoad,
+      showSettings,
+      showVictory,
+      cancelAutoPath,
+      tryStep,
+    ]
+  );
+
+  const handleMobileDirPress = useCallback(
+    (dir: Direction) => {
+      if (
+        inTitle ||
+        inPrologue ||
+        activeBattle ||
+        dialogue ||
+        activeShop ||
+        showBestiary ||
+        showFlyer ||
+        showSaveLoad ||
+        showSettings ||
+        showVictory
+      ) {
+        return;
+      }
+      cancelAutoPath();
+      if (!heldKeysRef.current.includes(dir)) {
+        heldKeysRef.current = [...heldKeysRef.current, dir];
+      }
+      if (performance.now() >= motionEndAtRef.current) {
+        const { dx, dy } = screenDirToGridDelta(dir);
+        tryStep(dx, dy, dir);
+      }
+    },
+    [
+      inTitle,
+      inPrologue,
+      activeBattle,
+      dialogue,
+      activeShop,
+      showBestiary,
+      showFlyer,
+      showSaveLoad,
+      showSettings,
+      showVictory,
+      cancelAutoPath,
+      screenDirToGridDelta,
+      tryStep,
+    ]
+  );
+
+  const handleMobileDirRelease = useCallback((dir: Direction) => {
+    heldKeysRef.current = heldKeysRef.current.filter((d) => d !== dir);
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      cancelAutoPath();
       if (inTitle || activeBattle) return;
       if (dialogue) {
         if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
@@ -1861,6 +2018,7 @@ export default function App() {
           doorAnimations={doorAnimations}
           floatingEffects={floatingEffects}
           combatFlashes={combatFlashes}
+          onTileTap={handleTileTap}
         />
 
         <StatusPanel
@@ -1876,6 +2034,70 @@ export default function App() {
           logs={actionLogs}
         />
 
+        <MobileControls
+          floor={game.currentFloor}
+          floorName={currentFloorDef.name}
+          hero={game.hero}
+          canUndo={undoStack.length > 0 && !activeBattle}
+          muted={muted}
+          controlsHidden={Boolean(
+            dialogue || activeBattle || activeShop || showBestiary || showFlyer || showSaveLoad || showSettings || showVictory
+          )}
+          onDirPress={handleMobileDirPress}
+          onDirRelease={handleMobileDirRelease}
+          onOpenBestiary={() => {
+            if (!game.hero.hasBook) {
+              sound.blocked();
+              setToast('尚未获得【圣光徽】（位于第 1 层）');
+              return;
+            }
+            sound.uiConfirm();
+            setShowBestiary(true);
+          }}
+          onOpenFlyer={() => {
+            if (!game.hero.hasFlyer) {
+              sound.blocked();
+              setToast('尚未获得【风之罗盘】（位于第 7 层）');
+              return;
+            }
+            if (game.currentFloor === 21 && !game.flags.boss21Defeated) {
+              sound.blocked();
+              setToast('冥灵魔王的结界封锁了风之罗盘！');
+              return;
+            }
+            sound.uiConfirm();
+            setShowFlyer(true);
+          }}
+          onUndo={handleUndo}
+          onRotateCamera={() => {
+            heldKeysRef.current = [];
+            setCameraYawStep((y) => y + 1);
+          }}
+          onOpenSave={() => {
+            setSaveSlots(listSaveSlots(5));
+            sound.uiConfirm();
+            setShowSaveLoad(true);
+          }}
+          onOpenSettings={() => {
+            heldKeysRef.current = [];
+            sound.uiConfirm();
+            setShowSettings(true);
+          }}
+          onToggleMute={() => {
+            setMuted((prev) => {
+              const next = !prev;
+              sound.setMuted(next);
+              return next;
+            });
+          }}
+          onBackToTitle={() => {
+            heldKeysRef.current = [];
+            saveAutoSnapshot(gameRef.current);
+            setInTitle(true);
+            sound.playFloorBgm(0);
+          }}
+        />
+
         {screenPopups.length > 0 && (
           <div className="screen-popup-stack" aria-live="polite">
             {screenPopups.map((p) => (
@@ -1887,7 +2109,7 @@ export default function App() {
           </div>
         )}
 
-        {dialogue && <DialogueBox dialogue={dialogue} />}
+        {dialogue && <DialogueBox dialogue={dialogue} onAdvance={handleAdvanceDialogue} />}
         {activeBattle && (
           <BattleOverlay
             battle={activeBattle}

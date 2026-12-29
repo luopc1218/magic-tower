@@ -227,7 +227,9 @@ class V112SoundEngine {
             arr = bytes.buffer;
           }
         } else {
-          const res = await fetch(`/sfx/${pathKey}.mp3?v=sfx_jrpg_6`);
+          const base = import.meta.env.BASE_URL || '/';
+          const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+          const res = await fetch(`${normalizedBase}sfx/${pathKey}.mp3?v=sfx_jrpg_6`);
           if (!res.ok || !this.ctx) return null;
           const ct = res.headers.get('content-type') || '';
           if (ct.includes('text/html')) return null;
