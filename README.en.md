@@ -20,6 +20,16 @@
 
 **Magic Tower · HD-2D** is a modern HD-2D pixel-art strategy dungeon game built with **Three.js, React, and TypeScript**. It combines 3D depth, tilt-shift bokeh, dynamic torch lighting, and classic pixel-art sprites in a responsive web experience for both desktop and mobile browsers, alongside a standalone single-file offline build.
 
+## Screenshots
+
+| Title Screen | HD-2D Dungeon Exploration |
+| :---: | :---: |
+| ![Title Screen](./docs/screenshots/title.jpg) | ![HD-2D Dungeon Exploration](./docs/screenshots/exploration.jpg) |
+
+| Turn-Based Combat | Mobile Touch Layout |
+| :---: | :---: |
+| ![Turn-Based Combat](./docs/screenshots/battle.jpg) | <img src="./docs/screenshots/mobile.jpg" alt="Mobile Touch Layout" width="240" /> |
+
 ## Key Features
 
 - **Real-Time HD-2D Rendering**: Three.js 3D stone architecture, dynamic torch lighting, bloom post-processing, rotatable camera angles, and configurable graphics quality.

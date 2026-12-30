@@ -20,6 +20,16 @@
 
 **魔塔 · HD-2D** 是一款基于 **Three.js + React + TypeScript** 构建的现代 HD-2D 像素风策略地牢游戏。项目融合了 3D 立体景深、移轴虚化、动态火炬光影与经典像素精灵演出，支持桌面端与移动端浏览器直接游玩，并提供开箱即用的单文件离线分发版。
 
+## 实机截图
+
+| 主菜单界面 | HD-2D 地牢探索 |
+| :---: | :---: |
+| ![主菜单界面](./docs/screenshots/title.jpg) | ![HD-2D 地牢探索](./docs/screenshots/exploration.jpg) |
+
+| 回合制战斗演出 | 移动端触屏适配 |
+| :---: | :---: |
+| ![回合制战斗演出](./docs/screenshots/battle.jpg) | <img src="./docs/screenshots/mobile.jpg" alt="移动端触屏适配" width="240" /> |
+
 ## 核心特性
 
 - **HD-2D 实时渲染**：基于 Three.js 打造的立体石砖场景、动态火光与辉光后处理，支持视角旋转与多档画质调节。
