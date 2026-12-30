@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0808" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="魔塔 HD-2D" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./sprites/hero_down_0.png" />
+    <link rel="apple-touch-icon" href="./sprites/hero_down_0.png" />
+    <title>魔塔 · HD-2D</title>
+    <style>
+      html,body{margin:0;padding:0;background:#0a0808;color:#e8d7b4;overflow:hidden}
+      #boot-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 42%,#1e1513 0%,#0b0808 72%);transition:opacity .45s ease;font-family:'Songti SC','Noto Serif SC',Georgia,serif}
+      #boot-title{font-size:44px;letter-spacing:14px;color:#f3dca2;text-shadow:0 4px 24px rgba(0,0,0,.9),0 0 18px rgba(235,194,96,.28);margin:0;padding-left:14px}
+      #boot-sub{font-size:12px;letter-spacing:4px;color:#9f8c70;text-transform:uppercase;margin-top:-10px}
+      #boot-track{width:260px;height:6px;background:rgba(255,245,220,.08);border:1px solid rgba(196,162,98,.38);padding:1px;box-shadow:0 4px 16px rgba(0,0,0,.65)}
+      #boot-bar{height:100%;width:10%;background:linear-gradient(90deg,#9c6b22 0%,#f2cf74 100%);transition:width .22s ease}
+      #boot-status{font-family:-apple-system,'PingFang SC',sans-serif;font-size:12px;color:#bca98c;letter-spacing:1px}
+    </style>
+    <script type="module" crossorigin src="./assets/index-zeAKWjg6.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C4YY6K3N.css">
+  </head>
+  <body>
+    <div id="boot-splash">
+      <h1 id="boot-title">魔 塔</h1>
+      <div id="boot-sub">HD-2D · v1.1</div>
+      <div id="boot-track"><div id="boot-bar"></div></div>
+      <div id="boot-status">正在加载地牢资源…</div>
+    </div>
+    <div id="root"></div>
+  </body>
+</html>
