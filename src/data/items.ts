@@ -224,7 +224,7 @@ export const ITEMS: Record<string, ItemDef> = {
     name: '圣魂灵液',
     category: 'potion',
     description: '历代勇者残魂凝聚的浓缩秘药，瞬间恢复海量生命。',
-    effectText: '生命 +12000',
+    effectText: '生命 +13000',
   },
   abyss_chest_gold: {
     id: 'abyss_chest_gold',

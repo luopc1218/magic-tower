@@ -1174,9 +1174,9 @@ export default function App() {
             spawnFloat(nx, ny, '深渊寒晶 防+55', '#60a5fa');
             break;
           case 'potion_abyss':
-            next.hero.hp += 12000;
+            next.hero.hp += 13000;
             sound.drinkPotion();
-            spawnFloat(nx, ny, '圣魂灵液 血+12000', '#34d399');
+            spawnFloat(nx, ny, '圣魂灵液 血+13000', '#34d399');
             break;
           case 'abyss_chest_gold':
             next.hero.gold += 520;

@@ -155,6 +155,50 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
   if (!visitedRaw.includes(currentFloor)) visitedRaw.push(currentFloor);
   const visitedFloors = Array.from(new Set(visitedRaw)).sort((a, b) => a - b);
 
+  // 对旧存档中尚未踏足过的地下楼层（B1F–B7F），自动同步为最新地图设计（避免旧存档锁死旧版布局）
+  for (let bf = 27; bf <= 33; bf++) {
+    if (!visitedFloors.includes(bf) && freshFloors[bf]) {
+      floors[bf] = freshFloors[bf];
+    }
+  }
+  // 即使已踏足 B2F–B6F，也自动将旧版跨层密室守卫与 B6F 破壁镐同步到最新设计（保留玩家已清掉的格）
+  if (floors[28]?.[5]?.[2]?.kind === 'monster' && floors[28][5][2].id === 'm_35') {
+    floors[28][5][2] = { kind: 'monster', id: 'm_37' };
+  }
+  if (floors[28]?.[5]?.[8]?.kind === 'monster' && floors[28][5][8].id === 'm_35') {
+    floors[28][5][8] = { kind: 'monster', id: 'm_37' };
+  }
+  if (floors[29]?.[3]?.[4]?.kind === 'monster' && floors[29][3][4].id === 'm_36') {
+    floors[29][3][4] = { kind: 'monster', id: 'm_38' };
+  }
+  if (floors[29]?.[3]?.[6]?.kind === 'monster' && floors[29][3][6].id === 'm_36') {
+    floors[29][3][6] = { kind: 'monster', id: 'm_38' };
+  }
+  if (floors[29]?.[7]?.[4]?.kind === 'monster' && floors[29][7][4].id === 'm_35') {
+    floors[29][7][4] = { kind: 'monster', id: 'm_37' };
+  }
+  if (floors[29]?.[7]?.[6]?.kind === 'monster' && floors[29][7][6].id === 'm_35') {
+    floors[29][7][6] = { kind: 'monster', id: 'm_37' };
+  }
+  if (floors[30]?.[5]?.[2]?.kind === 'monster' && floors[30][5][2].id === 'm_37') {
+    floors[30][5][2] = { kind: 'monster', id: 'm_38' };
+  }
+  if (floors[30]?.[5]?.[8]?.kind === 'monster' && floors[30][5][8].id === 'm_37') {
+    floors[30][5][8] = { kind: 'monster', id: 'm_38' };
+  }
+  if (floors[31]?.[4]?.[8]?.kind === 'monster' && floors[31][4][8].id === 'm_37') {
+    floors[31][4][8] = { kind: 'monster', id: 'm_38' };
+  }
+  if (
+    !h.hasAbyssPickaxe &&
+    !fl.b2fThiefDone &&
+    floors[32]?.[2]?.[5]?.kind === 'wall' &&
+    floors[32]?.[3]?.[5]
+  ) {
+    floors[32][2][5] = { kind: 'item', id: 'abyss_pickaxe' };
+    floors[32][3][5] = { kind: 'monster', id: 'm_38' };
+  }
+
   // ===== 双向自愈 Phase 1：从旧存档地图实际状态反推可能缺失的剧情 Flag =====
   const fairyIntroDone = Boolean(fl.fairyIntroDone) || floors[0]?.[8]?.[5]?.kind !== 'npc';
   const elder16Done = Boolean(fl.elder16Done) || floors[16]?.[4]?.[4]?.kind !== 'npc';
