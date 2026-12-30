@@ -68,7 +68,7 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
 
   const atkStyle = getMonsterAttackStyle(battle.monster.id);
 
-  // 严格还原魔塔 action_008 原版暴击机制：每次攻击掷 0..199，若 < 当前等级则触发 2 倍暴击！
+  // 暴击机制：等级 < 200 沿用原版随机暴击（2倍）；等级 >= 200 触发 100% 必暴且暴击伤害为 200% * (等级 / 200)
   const simulation = useMemo(() => {
     const steps: Array<{ dmg: number; isCrit: boolean; monsterHpAfter: number }> = [];
     let mHp = battle.monster.hp;
@@ -76,8 +76,14 @@ export const BattleOverlay: React.FC<BattleOverlayProps> = ({
     let critCount = 0;
 
     while (mHp > 0 && steps.length < 2000) {
-      const isCrit = Math.floor(Math.random() * 200) < battle.heroLevel;
-      const dmg = isCrit ? battle.heroDmgPerHit * 2 : battle.heroDmgPerHit;
+      const isCrit =
+        battle.heroLevel >= 200 ? true : Math.floor(Math.random() * 200) < battle.heroLevel;
+      const dmg =
+        battle.heroLevel >= 200
+          ? Math.max(1, Math.floor(battle.heroDmgPerHit * (battle.heroLevel / 100)))
+          : isCrit
+            ? battle.heroDmgPerHit * 2
+            : battle.heroDmgPerHit;
       if (isCrit) critCount += 1;
       mHp = Math.max(0, mHp - dmg);
       steps.push({ dmg, isCrit, monsterHpAfter: mHp });

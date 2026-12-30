@@ -1,14 +1,25 @@
 import { CombatPreview, HeroState, MonsterDef } from '../types/game';
 
 /**
- * 计算单场确定性战斗的精确战损、回合数、以及现代魔塔核心 QoL：下一攻击临界点
+ * 200 级及以上暴击觉醒倍率：200% * (等级 / 200) = 等级 / 100（如 200 级为 2.0 倍，250 级为 2.5 倍）
  */
-export function calculateCombat(hero: Pick<HeroState, 'atk' | 'def' | 'hp'>, monster: MonsterDef): CombatPreview {
+export function getGuaranteedCritMultiplier(level: number): number {
+  return level >= 200 ? level / 100 : 1;
+}
+
+/**
+ * 计算单场战斗的精确战损、回合数与下一攻击临界点：
+ * - 等级 < 200：按基础非暴击伤害计算（保底安全线，避免随机暴击误导导致暴毙）；
+ * - 等级 >= 200：100% 必暴，暴击伤害为 200% * (等级 / 200)，显伤与能否开战判定均计入必暴伤害！
+ */
+export function calculateCombat(
+  hero: Pick<HeroState, 'level' | 'atk' | 'def' | 'hp'>,
+  monster: MonsterDef
+): CombatPreview {
   const heroDmgPerHit = Math.max(0, hero.atk - monster.def);
   const monsterDmgPerHit = Math.max(0, monster.atk - hero.def);
 
   if (heroDmgPerHit <= 0) {
-    // 无法破防：计算破防后需要加多少攻击才能打赢，这里标记为不可战胜
     const atkToBreak = monster.def - hero.atk + 1;
     return {
       canWin: false,
@@ -22,8 +33,13 @@ export function calculateCombat(hero: Pick<HeroState, 'atk' | 'def' | 'hp'>, mon
     };
   }
 
-  // 勇者先攻，每击打掉 heroDmgPerHit
-  const heroHitsNeeded = Math.ceil(monster.hp / heroDmgPerHit);
+  const isGuaranteedCrit = hero.level >= 200;
+  const effectiveDmgPerHit = isGuaranteedCrit
+    ? Math.max(1, Math.floor(heroDmgPerHit * (hero.level / 100)))
+    : heroDmgPerHit;
+
+  // 勇者先攻，每击打掉 effectiveDmgPerHit
+  const heroHitsNeeded = Math.ceil(monster.hp / effectiveDmgPerHit);
   const monsterHits = Math.max(0, heroHitsNeeded - 1);
   const totalDamage = monsterHits * monsterDmgPerHit;
 
@@ -33,12 +49,18 @@ export function calculateCombat(hero: Pick<HeroState, 'atk' | 'def' | 'hp'>, mon
 
   if (heroHitsNeeded > 1 && monsterDmgPerHit > 0) {
     const targetHits = heroHitsNeeded - 1;
-    const neededDmgPerHit = Math.ceil(monster.hp / targetHits);
-    const neededAtk = monster.def + neededDmgPerHit;
+    const neededEffectiveDmg = Math.ceil(monster.hp / targetHits);
+    const neededBaseDmg = isGuaranteedCrit
+      ? Math.ceil((neededEffectiveDmg * 100) / hero.level)
+      : neededEffectiveDmg;
+    const neededAtk = monster.def + neededBaseDmg;
     const deltaAtk = neededAtk - hero.atk;
     if (deltaAtk > 0) {
       nextCritAtkNeeded = deltaAtk;
-      const newMonsterHits = Math.max(0, Math.ceil(monster.hp / (neededAtk - monster.def)) - 1);
+      const newEff = isGuaranteedCrit
+        ? Math.max(1, Math.floor(neededBaseDmg * (hero.level / 100)))
+        : neededBaseDmg;
+      const newMonsterHits = Math.max(0, Math.ceil(monster.hp / newEff) - 1);
       nextCritDmgSaved = totalDamage - newMonsterHits * monsterDmgPerHit;
     }
   }

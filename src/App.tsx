@@ -2170,6 +2170,7 @@ export default function App() {
     <div className="fullscreen-game-root">
       <div className="fullscreen-stage">
         <GameCanvas3D
+          currentFloor={game.currentFloor}
           grid={currentGrid}
           theme={currentFloorDef.theme}
           hero={game.hero}

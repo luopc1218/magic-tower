@@ -150,6 +150,7 @@ interface WallEntry {
 }
 
 interface GameCanvas3DProps {
+  currentFloor: number;
   grid: TileCell[][];
   theme: 'entrance' | 'dungeon' | 'crypt' | 'sanctum';
   hero: HeroState;
@@ -990,19 +991,23 @@ export const GameCanvas3D: React.FC<GameCanvas3DProps> = (props) => {
           continue;
         }
 
-        // 立体地砖（厚 0.16，顶面 y=0，天然形成高出岩浆/星海的石砌护岸；保持洁净避免误导可拾取物）
-        const fMat =
-          cell.kind === 'stairs_up' || cell.kind === 'stairs_down'
-            ? new THREE.MeshStandardMaterial({
-                map: getPixelTexture(
-                  `${cell.kind}_${cell.dir ?? inferStairDir(grid, x, y)}`
-                ),
-                roughness: 0.88,
-                ...(cell.kind === 'stairs_up'
-                  ? { emissive: new THREE.Color('#d4a040'), emissiveIntensity: 0.16 }
+        // 立体地砖（厚 0.16，顶面 y=0；地下层下行楼梯向更深处散发幽暗紫光，上行楼梯保持暖金光）
+        const isBasementFloor = props.currentFloor >= 27;
+        const stairSpriteKind =
+          cell.kind === 'stairs_up' || cell.kind === 'stairs_down' ? cell.kind : null;
+        const fMat = stairSpriteKind
+          ? new THREE.MeshStandardMaterial({
+              map: getPixelTexture(
+                `${stairSpriteKind}_${cell.dir ?? inferStairDir(grid, x, y)}`
+              ),
+              roughness: 0.88,
+              ...(stairSpriteKind === 'stairs_up'
+                ? { emissive: new THREE.Color('#d4a040'), emissiveIntensity: 0.16 }
+                : isBasementFloor
+                  ? { emissive: new THREE.Color('#7c3aed'), emissiveIntensity: 0.18 }
                   : {}),
-              })
-            : floorMat;
+            })
+          : floorMat;
 
         const floorMesh = new THREE.Mesh(floorGeo, fMat);
         floorMesh.position.set(x, -0.08, y);

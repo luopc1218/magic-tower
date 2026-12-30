@@ -182,6 +182,20 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
   if (floors[31]?.[4]?.[8]?.kind === 'monster' && floors[31][4][8].id === 'm_37') {
     floors[31][4][8] = { kind: 'monster', id: 'm_38' };
   }
+  if (floors[28]?.[5]?.[7]?.kind === 'door_yellow') floors[28][5][7] = { kind: 'wall' };
+  if (floors[28]?.[8]?.[4]?.kind === 'door_yellow') floors[28][8][4] = { kind: 'wall' };
+  if (floors[29]?.[4]?.[6]?.kind === 'door_yellow') floors[29][4][6] = { kind: 'wall' };
+  if (floors[29]?.[7]?.[7]?.kind === 'door_yellow') {
+    floors[29][7][7] = { kind: 'wall' };
+    if (floors[29][6]?.[7]) floors[29][6][7] = { kind: 'wall' };
+    if (floors[29][5]?.[7]) floors[29][5][7] = { kind: 'wall' };
+  }
+  if (floors[30]?.[4]?.[6]?.kind === 'door_yellow') floors[30][4][6] = { kind: 'wall' };
+  if (floors[30]?.[7]?.[7]?.kind === 'door_yellow') {
+    floors[30][7][7] = { kind: 'wall' };
+    if (floors[30][6]?.[7]) floors[30][6][7] = { kind: 'wall' };
+    if (floors[30][5]?.[7]) floors[30][5][7] = { kind: 'wall' };
+  }
   if (floors[31]?.[5]?.[4]?.kind === 'wall' && floors[31]?.[4]?.[5]?.kind === 'npc') {
     floors[31][5][4] = { kind: 'floor' };
     if (floors[31][5]?.[6]?.kind === 'wall') floors[31][5][6] = { kind: 'floor' };
