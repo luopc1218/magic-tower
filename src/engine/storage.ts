@@ -161,26 +161,30 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
       floors[bf] = freshFloors[bf];
     }
   }
-  // 检测旧版宽走廊 B2F/B3F/B4F/B6F 布局（旧版 (0,0) 为 wall，新版 B2F (0,0) 为 stairs_up），自动升级为新版单格窄廊地图
+  // 检测旧版宽走廊或漏口版 B2F/B3F/B4F/B6F 布局，自动升级为严格堵口的新版单格窄廊地图
   let upgradedBasementFloor = false;
-  if (floors[28]?.[0]?.[0]?.kind === 'wall') {
+  if (floors[28]?.[0]?.[0]?.kind === 'wall' || floors[28]?.[2]?.[5]?.kind !== 'wall') {
     floors[28] = freshFloors[28];
     if (currentFloor === 28) upgradedBasementFloor = true;
   }
-  if (floors[29]?.[10]?.[0]?.kind === 'wall') {
+  if (floors[29]?.[10]?.[0]?.kind === 'wall' || floors[29]?.[5]?.[6]?.kind !== 'wall') {
     floors[29] = freshFloors[29];
     if (currentFloor === 29) upgradedBasementFloor = true;
   }
-  if (floors[30]?.[0]?.[10]?.kind === 'wall') {
+  if (floors[30]?.[0]?.[10]?.kind === 'wall' || floors[30]?.[5]?.[6]?.kind !== 'wall') {
     floors[30] = freshFloors[30];
     if (currentFloor === 30) upgradedBasementFloor = true;
   }
-  if (floors[32]?.[2]?.[5]?.kind === 'wall') {
+  if (floors[32]?.[2]?.[5]?.kind !== 'wall' || floors[32]?.[2]?.[3]?.kind !== 'wall') {
     floors[32] = freshFloors[32];
     if (currentFloor === 32) upgradedBasementFloor = true;
   }
   if (floors[31]?.[4]?.[8]?.kind === 'monster' && floors[31][4][8].id === 'm_37') {
     floors[31][4][8] = { kind: 'monster', id: 'm_38' };
+  }
+  if (floors[31]?.[5]?.[4]?.kind === 'wall' && floors[31]?.[4]?.[5]?.kind === 'npc') {
+    floors[31][5][4] = { kind: 'floor' };
+    if (floors[31][5]?.[6]?.kind === 'wall') floors[31][5][6] = { kind: 'floor' };
   }
 
   // ===== 双向自愈 Phase 1：从旧存档地图实际状态反推可能缺失的剧情 Flag =====
