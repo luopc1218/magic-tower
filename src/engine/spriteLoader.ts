@@ -124,11 +124,13 @@ const STATIC_SPRITES = [
   'i_abyss_pickaxe',
 ] as const;
 
-const SPRITE_KEYS: string[] = [
+export const ALL_PRELOAD_SPRITE_KEYS: string[] = [
   ...STATIC_SPRITES,
   ...ANIMATED_NPCS,
   ...ANIMATED_MONSTERS,
 ];
+
+const SPRITE_KEYS: string[] = ALL_PRELOAD_SPRITE_KEYS;
 
 export const SPRITE_VERSION = 'v112_hd2d_23';
 

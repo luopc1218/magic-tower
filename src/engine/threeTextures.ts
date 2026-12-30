@@ -35,15 +35,131 @@ export function getPixelTexture(key: string, repeat = false): THREE.Texture {
   return tex;
 }
 
-/** 预加载指定剑盾阶位的全部 12 张勇者步态贴图（4朝向 × 0/1/3帧），彻底杜绝移动端 Safari 走路闪隐 */
-export function preloadHeroPoseTextures(wTier: number, sTier: number): void {
+/** 获取指定剑盾阶位的全部 12 张勇者步态贴图键名 */
+export function getHeroPoseKeys(wTier: number, sTier: number): string[] {
   const dirs = ['down', 'up', 'left', 'right'];
   const frames = [0, 1, 3];
+  const keys: string[] = [];
   for (const d of dirs) {
     for (const f of frames) {
-      getPixelTexture(`hero_eq/w${wTier}_s${sTier}_${d}_${f}`);
+      keys.push(`hero_eq/w${wTier}_s${sTier}_${d}_${f}`);
     }
   }
+  return keys;
+}
+
+/** 预加载指定剑盾阶位的全部 12 张勇者步态贴图（4朝向 × 0/1/3帧），彻底杜绝移动端 Safari 走路闪隐 */
+export function preloadHeroPoseTextures(wTier: number, sTier: number): void {
+  for (const k of getHeroPoseKeys(wTier, sTier)) {
+    getPixelTexture(k);
+  }
+}
+
+/**
+ * 并发预加载全部 Three.js 像素贴图到 textureCache（带进度回调与并发限流），
+ * 确保进入游戏前全部地形、门、楼梯、道具、NPC 与魔物贴图已解码就绪，杜绝游玩途中逐张加载闪现
+ */
+export async function preloadPixelTextures(
+  keys: string[],
+  onProgress?: (done: number, total: number) => void,
+  concurrency = 12
+): Promise<void> {
+  const unique = Array.from(new Set(keys));
+  const total = unique.length;
+  if (total === 0) return;
+
+  let done = 0;
+  let cursor = 0;
+
+  const loadOne = (key: string) =>
+    new Promise<void>((resolve) => {
+      const existing = textureCache.get(key);
+      if (existing && existing.userData.loaded) {
+        done += 1;
+        onProgress?.(done, total);
+        resolve();
+        return;
+      }
+
+      const finish = () => {
+        done += 1;
+        onProgress?.(done, total);
+        resolve();
+      };
+
+      const tex = loader.load(
+        spriteUrl(key),
+        (loaded) => {
+          loaded.userData.loaded = true;
+          loaded.needsUpdate = true;
+          finish();
+        },
+        undefined,
+        () => finish()
+      );
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      const img = tex.image as HTMLImageElement | undefined;
+      tex.userData.loaded = Boolean(img && img.complete && img.naturalWidth > 0);
+      textureCache.set(key, tex);
+      if (tex.userData.loaded) {
+        // 同步命中（如单文件 dataURI）时避免等待回调卡住
+        queueMicrotask(() => {
+          if (done < total) {
+            // onLoad 会触发 finish，这里仅标记无需额外处理
+          }
+        });
+      }
+    });
+
+  const workers = Array.from({ length: Math.min(concurrency, total) }, async () => {
+    while (cursor < total) {
+      const nextKey = unique[cursor++];
+      await loadOne(nextKey);
+    }
+  });
+  await Promise.all(workers);
+}
+
+let bgEqWarmupStarted = false;
+
+/** 进入标题页后在后台低并发静默预热其余所有剑盾组合步态与战斗动作贴图 */
+export function preloadRemainingHeroEquipmentInBackground(): void {
+  if (bgEqWarmupStarted || typeof window === 'undefined') return;
+  bgEqWarmupStarted = true;
+  const extraKeys: string[] = [];
+  for (let w = 0; w <= 5; w++) {
+    for (let s = 0; s <= 5; s++) {
+      extraKeys.push(...getHeroPoseKeys(w, s));
+    }
+  }
+  // 战斗动作帧（静态 img 预热到浏览器缓存）
+  const combatKeys = [
+    'hero_combat_guard',
+    'hero_combat_windup',
+    'hero_combat_smear',
+    'hero_combat_follow',
+    'hero_fist_windup',
+    'hero_fist_smear',
+    'hero_fist_follow',
+    'hero_g0', 'hero_g1', 'hero_g2', 'hero_g3', 'hero_g4', 'hero_g5',
+    'hero_w1_windup', 'hero_w1_smear', 'hero_w1_follow',
+    'hero_w2_windup', 'hero_w2_smear', 'hero_w2_follow',
+    'hero_w3_windup', 'hero_w3_smear', 'hero_w3_follow',
+    'hero_w4_windup', 'hero_w4_smear', 'hero_w4_follow',
+    'hero_w5_windup', 'hero_w5_smear', 'hero_w5_follow',
+  ];
+  window.setTimeout(() => {
+    void preloadPixelTextures(extraKeys, undefined, 4);
+    for (const ck of combatKeys) {
+      const img = new Image();
+      img.src = spriteUrl(ck);
+    }
+  }, 400);
 }
 
 let softParticleTex: THREE.CanvasTexture | null = null;

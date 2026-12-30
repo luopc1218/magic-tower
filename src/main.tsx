@@ -2,7 +2,17 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
-import { resolveAssetUrl, spriteRegistry, spriteUrl } from './engine/spriteLoader';
+import {
+  ALL_PRELOAD_SPRITE_KEYS,
+  resolveAssetUrl,
+  spriteRegistry,
+} from './engine/spriteLoader';
+import {
+  getHeroPoseKeys,
+  preloadPixelTextures,
+  preloadRemainingHeroEquipmentInBackground,
+} from './engine/threeTextures';
+import { loadAutoSnapshot } from './engine/storage';
 import { sound } from './engine/sound';
 import { getLanguage } from './engine/i18n';
 
@@ -12,95 +22,111 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </React.StrictMode>
 );
 
-// 提前预解码首曲 BGM 与核心短音效（开发模式与单文件版均生效，确保首次点击 0ms 出声）
+// 提前预解码首曲 BGM 与核心短音效（在线版与单文件版均生效，确保首次点击 0ms 出声）
 const audioWarmupPromise = sound.warmup();
 
-// 单文件离线版启动加载遮罩：并行预解码核心贴图与首曲音频后平滑淡出
+// 统一启动预加载遮罩（GitHub Pages 在线版与单文件离线版一致）：
+// 启动阶段一次性将全部地形、门、楼梯、道具、NPC、魔物及当前存档勇者贴图预解码入 Three.js 缓存，杜绝局内逐张加载闪现
 const splash = document.getElementById('boot-splash');
 if (splash) {
   const bar = document.getElementById('boot-bar');
   const status = document.getElementById('boot-status');
+  const isEmbedded = Boolean(
+    (window as unknown as { __EMBEDDED_ASSETS__?: Record<string, string> }).__EMBEDDED_ASSETS__
+  );
+  const basePct = isEmbedded ? 55 : 10;
   const setProgress = (pct: number, text: string) => {
-    if (bar) bar.style.width = `${pct}%`;
+    if (bar) bar.style.width = `${Math.min(100, Math.max(basePct, pct))}%`;
     if (status) status.textContent = text;
   };
 
   spriteRegistry.init();
-  const keyUrls = [
-    resolveAssetUrl('/sprites/title_bg.jpg?v=1'),
-    spriteUrl('hero_down_0'),
-    spriteUrl('tile_wall'),
-    spriteUrl('tile_floor'),
-    spriteUrl('npc_fairy'),
-  ];
 
-  let done = 0;
-  let audioReady = false;
-  const totalTasks = keyUrls.length + 1;
-  const updateBar = (text: string) => {
-    const completed = done + (audioReady ? 1 : 0);
-    setProgress(65 + Math.round((completed / totalTasks) * 35), text);
-  };
+  // 收集全部核心贴图 + 初始勇者(0,0) + 当前自动存档剑盾阶位步态贴图
+  const preloadKeys = [...ALL_PRELOAD_SPRITE_KEYS, ...getHeroPoseKeys(0, 0)];
+  try {
+    const saved = loadAutoSnapshot();
+    if (saved) {
+      preloadKeys.push(...getHeroPoseKeys(saved.hero.weaponTier, saved.hero.shieldTier));
+    }
+  } catch {
+    // 忽略读取异常
+  }
 
   const bootLang = getLanguage();
   const bootTxt =
     bootLang === 'en'
       ? {
-          decodingAll: 'Pre-decoding sprites and BGM…',
-          decodingSprites: (d: number, t: number) => `Decoding core sprites (${d}/${t})…`,
-          audioReady: 'Audio ready…',
+          loading: (d: number, t: number) => `Preloading sprites & audio (${d}/${t})…`,
           ready: 'Ready',
         }
       : bootLang === 'ja'
         ? {
-            decodingAll: 'スプライトとBGMを準備中…',
-            decodingSprites: (d: number, t: number) => `コアスプライト読込中 (${d}/${t})…`,
-            audioReady: 'BGM準備完了…',
+            loading: (d: number, t: number) => `テクスチャと音声を事前読込中 (${d}/${t})…`,
             ready: '準備完了',
           }
         : {
-            decodingAll: '正在预解码贴图与首曲背景音乐…',
-            decodingSprites: (d: number, t: number) => `正在解码核心贴图 (${d}/${t})…`,
-            audioReady: '背景音乐已就绪…',
+            loading: (d: number, t: number) => `正在预加载全部贴图与音频 (${d}/${t})…`,
             ready: '准备就绪',
           };
 
-  setProgress(65, bootTxt.decodingAll);
+  const uniqueCount = new Set(preloadKeys).size;
+  const totalTasks = uniqueCount + 2; // 全部精灵 + 标题背景图 + 音频预热
+  let completedTasks = 0;
 
-  const preloadOne = (url: string) =>
-    new Promise<void>((resolve) => {
-      const img = new Image();
-      const finish = () => {
-        done += 1;
-        updateBar(audioReady ? bootTxt.decodingSprites(done, keyUrls.length) : bootTxt.decodingAll);
-        resolve();
-      };
-      img.onload = finish;
-      img.onerror = finish;
-      img.src = url;
-    });
+  const tick = () => {
+    completedTasks += 1;
+    const pct = basePct + Math.round((completedTasks / totalTasks) * (100 - basePct));
+    setProgress(pct, bootTxt.loading(Math.min(completedTasks, totalTasks), totalTasks));
+  };
 
-  const audioStage = audioWarmupPromise.then(() => {
-    audioReady = true;
-    updateBar(bootTxt.audioReady);
+  setProgress(basePct, bootTxt.loading(0, totalTasks));
+
+  const titleBgStage = new Promise<void>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      tick();
+      resolve();
+    };
+    img.onerror = () => {
+      tick();
+      resolve();
+    };
+    img.src = resolveAssetUrl('/sprites/title_bg.jpg?v=1');
   });
 
+  const audioStage = audioWarmupPromise.then(() => {
+    tick();
+  });
+
+  const texturesStage = preloadPixelTextures(
+    preloadKeys,
+    () => {
+      tick();
+    },
+    isEmbedded ? 24 : 12
+  );
+
+  let dismissed = false;
   const dismiss = () => {
+    if (dismissed) return;
+    dismissed = true;
     setProgress(100, bootTxt.ready);
     window.setTimeout(() => {
       splash.style.opacity = '0';
       (window as unknown as { __BOOT_READY__?: boolean }).__BOOT_READY__ = true;
       window.dispatchEvent(new Event('mt:boot-ready'));
+      preloadRemainingHeroEquipmentInBackground();
       window.setTimeout(() => splash.remove(), 460);
     }, 160);
   };
 
   Promise.race([
-    Promise.all([...keyUrls.map(preloadOne), audioStage]),
-    new Promise<void>((resolve) => window.setTimeout(resolve, 2200)),
+    Promise.all([titleBgStage, audioStage, texturesStage]),
+    new Promise<void>((resolve) => window.setTimeout(resolve, 12000)),
   ]).then(dismiss);
 } else {
-  // 开发模式无 boot-splash 时直接标记就绪，保留 Press Any Key 标题仪式感
   (window as unknown as { __BOOT_READY__?: boolean }).__BOOT_READY__ = true;
   window.dispatchEvent(new Event('mt:boot-ready'));
+  preloadRemainingHeroEquipmentInBackground();
 }
