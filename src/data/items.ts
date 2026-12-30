@@ -224,14 +224,14 @@ export const ITEMS: Record<string, ItemDef> = {
     name: '圣魂灵液',
     category: 'potion',
     description: '历代勇者残魂凝聚的浓缩秘药，瞬间恢复海量生命。',
-    effectText: '生命 +13000',
+    effectText: '生命 +12000',
   },
   abyss_chest_gold: {
     id: 'abyss_chest_gold',
     name: '王室秘宝匣',
     category: 'relic',
     description: '封存于深渊营地与王之宝库的古代金匣，满载海量军资。',
-    effectText: '金币 +550',
+    effectText: '金币 +520',
   },
   abyss_keyring: {
     id: 'abyss_keyring',
@@ -245,7 +245,7 @@ export const ITEMS: Record<string, ItemDef> = {
     name: '永生圣杯',
     category: 'relic',
     description: '王之宝库至高圣物，饮下后生命翻倍并全面升华攻防。',
-    effectText: '当前生命 ×2 · 攻防 +80',
+    effectText: '当前生命 ×2 · 攻防 +70',
   },
   abyss_pickaxe: {
     id: 'abyss_pickaxe',
@@ -259,14 +259,14 @@ export const ITEMS: Record<string, ItemDef> = {
     name: '弑神圣剑',
     category: 'equipment',
     description: '封存于王之宝库的破界神兵，一剑可斩破最初之梦魇与太古魔龙。',
-    effectText: '攻击 +380',
+    effectText: '攻击 +350',
   },
   shield_eternal: {
     id: 'shield_eternal',
     name: '永恒星盾',
     category: 'equipment',
     description: '封存于王之宝库的至高圣盾，凝聚整座王国的星辰结界。',
-    effectText: '防御 +380',
+    effectText: '防御 +350',
   },
 };
 

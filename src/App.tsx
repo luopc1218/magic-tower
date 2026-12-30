@@ -1174,14 +1174,14 @@ export default function App() {
             spawnFloat(nx, ny, '深渊寒晶 防+55', '#60a5fa');
             break;
           case 'potion_abyss':
-            next.hero.hp += 13000;
+            next.hero.hp += 12000;
             sound.drinkPotion();
-            spawnFloat(nx, ny, '圣魂灵液 血+13000', '#34d399');
+            spawnFloat(nx, ny, '圣魂灵液 血+12000', '#34d399');
             break;
           case 'abyss_chest_gold':
-            next.hero.gold += 550;
+            next.hero.gold += 520;
             sound.pickupKey();
-            spawnFloat(nx, ny, '王室秘宝匣 金+550', '#facc15');
+            spawnFloat(nx, ny, '王室秘宝匣 金+520', '#facc15');
             break;
           case 'abyss_keyring':
             next.hero.keys.yellow += 3;
@@ -1192,10 +1192,10 @@ export default function App() {
             break;
           case 'abyss_chalice':
             next.hero.hp *= 2;
-            next.hero.atk += 80;
-            next.hero.def += 80;
+            next.hero.atk += 70;
+            next.hero.def += 70;
             sound.levelUp();
-            spawnFloat(nx, ny, '永生圣杯 血×2 攻防+80', '#fde047');
+            spawnFloat(nx, ny, '永生圣杯 血×2 攻防+70', '#fde047');
             break;
           case 'abyss_pickaxe':
             next.hero.hasAbyssPickaxe = true;
@@ -1203,18 +1203,18 @@ export default function App() {
             spawnFloat(nx, ny, '获得深渊破壁镐！', '#fb923c');
             break;
           case 'sword_godslayer':
-            next.hero.atk += 380;
+            next.hero.atk += 350;
             next.hero.weaponTier = 5;
-            next.hero.weaponName = '弑神圣剑 (+380)';
+            next.hero.weaponName = '弑神圣剑 (+350)';
             sound.equip();
-            spawnFloat(nx, ny, '弑神圣剑 攻+380', '#fbbf24');
+            spawnFloat(nx, ny, '弑神圣剑 攻+350', '#fbbf24');
             break;
           case 'shield_eternal':
-            next.hero.def += 380;
+            next.hero.def += 350;
             next.hero.shieldTier = 5;
-            next.hero.shieldName = '永恒星盾 (+380)';
+            next.hero.shieldName = '永恒星盾 (+350)';
             sound.equip();
-            spawnFloat(nx, ny, '永恒星盾 防+380', '#e879f9');
+            spawnFloat(nx, ny, '永恒星盾 防+350', '#e879f9');
             break;
         }
 
