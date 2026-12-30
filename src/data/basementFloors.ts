@@ -1,4 +1,4 @@
-import { Direction, FloorDef, TileCell } from '../types/game';
+import { FloorDef, TileCell } from '../types/game';
 
 /**
  * 隐藏终章：塔底 7 层地下室（内部编号 27..33，界面显示 B1F..B7F）
@@ -46,73 +46,73 @@ const RAW_BASEMENT: RawBasementFloor[] = [
       '#####D#####',
     ],
   },
-  // B2F (28): 勇者尸窖 — 主路 m_33/m_34 可先推进，东西蓝门金库由后期高阶 m_37 (防5100) 把守，引导后期传回扫荡
+  // B2F (28): 勇者尸窖 — 仿原版 1F/2F 全屏 11×11 单格窄廊，北侧蓝门 5 件宝库由 m_37 把守、东北红门 5 件宝库由 m_38 把守
   {
     floor: 28,
     name: '地下 B2 层',
     subtitle: '勇者尸窖',
     theme: 'crypt',
-    upSpawn: { x: 5, y: 1 },
-    downSpawn: { x: 5, y: 9 },
+    upSpawn: { x: 1, y: 0 },
+    downSpawn: { x: 1, y: 10 },
     rows: [
-      '#####U#####',
-      '#a1.....1d#',
-      '#p#Y###Y#p#',
-      '#1...2...1#',
-      '###Y#2#Y###',
-      '#g5B...B5g#',
-      '###Y#2#Y###',
-      '#K2..3..2.#',
-      '#a#Y###Y#d#',
-      '##p.....p##',
-      '#####D#####',
+      'U.1#aag#adp',
+      '##.#dp5#ga6',
+      'ap1#.#B##R#',
+      '#Y##.#.#..#',
+      '#.2.1...2.#',
+      '#.#Y###Y#.#',
+      '#1#a#p.#d2#',
+      '#p#d#12#a.#',
+      '#Y##Y#Y##3#',
+      '#K.2...3..#',
+      'D.#g#pda###',
     ],
   },
-  // B3F (29): 断剑回廊 — 外环 m_34/m_35 可绕行下层，内殿蓝门由后期巅峰 m_38 (防5500) 与 m_37 把守
+  // B3F (29): 断剑回廊 — 仿原版 3F/6F 蛇形单格回廊，西北红门 m_38 宝库 + 正北蓝门 m_37 金库 + 中央暗墙(F) m_37 密室
   {
     floor: 29,
     name: '地下 B3 层',
     subtitle: '断剑回廊',
     theme: 'crypt',
-    upSpawn: { x: 5, y: 1 },
-    downSpawn: { x: 5, y: 9 },
+    upSpawn: { x: 1, y: 10 },
+    downSpawn: { x: 9, y: 0 },
     rows: [
-      '#####U#####',
-      '#.2.....2g#',
-      '#.###Y###.#',
-      '#2#a6.6d#2#',
-      '#Y#p#B#p#Y#',
-      '#3..3.3..3#',
-      '#Y###Y###Y#',
-      '#3#d5.5a#3#',
-      '#.###F###.#',
-      '#p3.....3.#',
-      '#####D#####',
+      'adp#g#adp.D',
+      'gp6#5#2#3##',
+      '##R#B#.#.##',
+      '#..2...#2.#',
+      '#.####Y##Y#',
+      '#2#adp..#3#',
+      '#.#p5a#3#.#',
+      '#Y###F#Y#Y#',
+      '#.3.....3.#',
+      '#.##Y#Y##.#',
+      'U..2K#gp2.#',
     ],
   },
-  // B4F (30): 执念迷宫 — 主路 m_35/m_36 通往 B5F，东西红门双金库由后期 m_38 (防5500) 把守待成型后回访
+  // B4F (30): 执念迷宫 — 仿原版 8F/10F 多重锁室迷宫，西北/中央双红门 m_38 宝库 + 正北蓝门 m_37 宝库 + 南侧暗墙(F)
   {
     floor: 30,
     name: '地下 B4 层',
     subtitle: '执念迷宫',
     theme: 'dungeon',
-    upSpawn: { x: 5, y: 1 },
-    downSpawn: { x: 5, y: 9 },
+    upSpawn: { x: 9, y: 0 },
+    downSpawn: { x: 1, y: 10 },
     rows: [
-      '#####U#####',
-      '#a3.....3d#',
-      '#Y###Y###Y#',
-      '#34..4..43#',
-      '###B#4#B###',
-      '#g6R...R6g#',
-      '###Y#4#Y###',
-      '#K4..4..4.#',
-      '#p#Y###Y#p#',
-      '##4.....4##',
-      '#####D#####',
+      'aap#gda#3.U',
+      'dp6#5p.#.##',
+      '##R##B##3.#',
+      '#..4...4..#',
+      '#Y####Y##Y#',
+      '#3#apd..#4#',
+      '#.#d6a#.#.#',
+      '#Y##R##Y#Y#',
+      '#.4...4..4#',
+      '#.##F####.#',
+      'D.#Kgp4...#',
     ],
   },
-  // B5F (31): 王之宝库 — 中央遇小偷(T)，左库 m_36 守弑神圣剑，右库 m_38 守永恒星盾（拿剑后再破右库）
+  // B5F (31): 王之宝库 — 对称王室双库，中央小偷(T)需 B6F【深渊破壁镐】凿开左右黑曜封墙，左库 m_36 守剑与圣杯，右库 m_38 守盾
   {
     floor: 31,
     name: '地下 B5 层',
@@ -124,17 +124,17 @@ const RAW_BASEMENT: RawBasementFloor[] = [
       '#####U#####',
       '#####.#####',
       '#Wa#444#dS#',
-      '#Hp#.#.#p.#',
+      '#Hp#.#.#pg#',
       '#a4#.T.#6d#',
-      '####.5.####',
+      '#pd##5##pa#',
       '#####B#####',
-      '#.45Y5Y54g#',
-      '#p###5###p#',
+      '#a45Y5Y54d#',
+      '#pg##5##gp#',
       '#####.#####',
       '#####D#####',
     ],
   },
-  // B6F (32): 轮回长廊 — 终极战前试炼长廊 + 红门高级怪后藏【深渊破壁镐(I)】 + 双暗墙 (F)
+  // B6F (32): 轮回长廊 — 全单格窄廊试炼 + 中央红门 m_38 把守【深渊破壁镐(I)】 + 双暗墙(F)捷径
   {
     floor: 32,
     name: '地下 B6 层',
@@ -144,13 +144,13 @@ const RAW_BASEMENT: RawBasementFloor[] = [
     downSpawn: { x: 5, y: 9 },
     rows: [
       '#####U#####',
-      '#g5.....5.#',
-      '#.#Y#I#Y#.#',
-      '#5#a.6.d#5#',
-      '#B###R###B#',
-      '#p6..6..6p#',
-      '#Y###Y###Y#',
-      '#5#p6.6p#5#',
+      '#gp5...5pg#',
+      '#Y#Y#I#Y#Y#',
+      '#5#a#6#d#5#',
+      '#.#p#R#p#.#',
+      '#5..6.6..5#',
+      '#Y#a#.#d#Y#',
+      '#6#p#6#p#6#',
       '#.#F###F#.#',
       '#a6.....6d#',
       '#####D#####',
@@ -192,8 +192,8 @@ function parseCell(ch: string): TileCell {
     case 'L': return { kind: 'shop_left' };
     case 'C': return { kind: 'shop_center' };
     case 'Q': return { kind: 'shop_right' };
-    case 'U': return { kind: 'stairs_up', dir: 'down' };
-    case 'D': return { kind: 'stairs_down', dir: 'up' };
+    case 'U': return { kind: 'stairs_up' };
+    case 'D': return { kind: 'stairs_down' };
     case 'K': return { kind: 'item', id: 'abyss_keyring' };
     case 'a': return { kind: 'item', id: 'gem_abyss_red' };
     case 'd': return { kind: 'item', id: 'gem_abyss_blue' };
@@ -227,15 +227,7 @@ export const BASEMENT_FLOORS: FloorDef[] = RAW_BASEMENT.map((bf) => ({
   theme: bf.theme,
   upSpawn: bf.upSpawn,
   downSpawn: bf.downSpawn,
-  grid: bf.rows.map((row, y) =>
-    row.split('').map((ch) => {
-      const cell = parseCell(ch);
-      if (cell.kind === 'stairs_up') {
-        cell.dir = (y === 10 ? 'up' : 'down') as Direction;
-      } else if (cell.kind === 'stairs_down') {
-        cell.dir = (y === 0 ? 'down' : 'up') as Direction;
-      }
-      return cell;
-    })
+  grid: bf.rows.map((row) =>
+    row.split('').map((ch) => parseCell(ch))
   ),
 }));

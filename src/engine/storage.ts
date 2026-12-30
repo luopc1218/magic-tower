@@ -155,48 +155,32 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
   if (!visitedRaw.includes(currentFloor)) visitedRaw.push(currentFloor);
   const visitedFloors = Array.from(new Set(visitedRaw)).sort((a, b) => a - b);
 
-  // 对旧存档中尚未踏足过的地下楼层（B1F–B7F），自动同步为最新地图设计（避免旧存档锁死旧版布局）
+  // 对旧存档中尚未踏足过的地下楼层（B1F–B7F），自动同步为最新地图设计
   for (let bf = 27; bf <= 33; bf++) {
     if (!visitedFloors.includes(bf) && freshFloors[bf]) {
       floors[bf] = freshFloors[bf];
     }
   }
-  // 即使已踏足 B2F–B6F，也自动将旧版跨层密室守卫与 B6F 破壁镐同步到最新设计（保留玩家已清掉的格）
-  if (floors[28]?.[5]?.[2]?.kind === 'monster' && floors[28][5][2].id === 'm_35') {
-    floors[28][5][2] = { kind: 'monster', id: 'm_37' };
+  // 检测旧版宽走廊 B2F/B3F/B4F/B6F 布局（旧版 (0,0) 为 wall，新版 B2F (0,0) 为 stairs_up），自动升级为新版单格窄廊地图
+  let upgradedBasementFloor = false;
+  if (floors[28]?.[0]?.[0]?.kind === 'wall') {
+    floors[28] = freshFloors[28];
+    if (currentFloor === 28) upgradedBasementFloor = true;
   }
-  if (floors[28]?.[5]?.[8]?.kind === 'monster' && floors[28][5][8].id === 'm_35') {
-    floors[28][5][8] = { kind: 'monster', id: 'm_37' };
+  if (floors[29]?.[10]?.[0]?.kind === 'wall') {
+    floors[29] = freshFloors[29];
+    if (currentFloor === 29) upgradedBasementFloor = true;
   }
-  if (floors[29]?.[3]?.[4]?.kind === 'monster' && floors[29][3][4].id === 'm_36') {
-    floors[29][3][4] = { kind: 'monster', id: 'm_38' };
+  if (floors[30]?.[0]?.[10]?.kind === 'wall') {
+    floors[30] = freshFloors[30];
+    if (currentFloor === 30) upgradedBasementFloor = true;
   }
-  if (floors[29]?.[3]?.[6]?.kind === 'monster' && floors[29][3][6].id === 'm_36') {
-    floors[29][3][6] = { kind: 'monster', id: 'm_38' };
-  }
-  if (floors[29]?.[7]?.[4]?.kind === 'monster' && floors[29][7][4].id === 'm_35') {
-    floors[29][7][4] = { kind: 'monster', id: 'm_37' };
-  }
-  if (floors[29]?.[7]?.[6]?.kind === 'monster' && floors[29][7][6].id === 'm_35') {
-    floors[29][7][6] = { kind: 'monster', id: 'm_37' };
-  }
-  if (floors[30]?.[5]?.[2]?.kind === 'monster' && floors[30][5][2].id === 'm_37') {
-    floors[30][5][2] = { kind: 'monster', id: 'm_38' };
-  }
-  if (floors[30]?.[5]?.[8]?.kind === 'monster' && floors[30][5][8].id === 'm_37') {
-    floors[30][5][8] = { kind: 'monster', id: 'm_38' };
+  if (floors[32]?.[2]?.[5]?.kind === 'wall') {
+    floors[32] = freshFloors[32];
+    if (currentFloor === 32) upgradedBasementFloor = true;
   }
   if (floors[31]?.[4]?.[8]?.kind === 'monster' && floors[31][4][8].id === 'm_37') {
     floors[31][4][8] = { kind: 'monster', id: 'm_38' };
-  }
-  if (
-    !h.hasAbyssPickaxe &&
-    !fl.b2fThiefDone &&
-    floors[32]?.[2]?.[5]?.kind === 'wall' &&
-    floors[32]?.[3]?.[5]
-  ) {
-    floors[32][2][5] = { kind: 'item', id: 'abyss_pickaxe' };
-    floors[32][3][5] = { kind: 'monster', id: 'm_38' };
   }
 
   // ===== 双向自愈 Phase 1：从旧存档地图实际状态反推可能缺失的剧情 Flag =====
@@ -288,6 +272,20 @@ export function sanitizeSnapshot(raw: unknown): GameSnapshot | null {
   // 若旧存档恰好停在 0F (5,9) 且该格升级后变为隐藏地下楼梯，自动微调至 (5,8) 避免重叠
   if (currentFloor === 0 && basementUnlocked && heroX === 5 && heroY === 9) {
     heroY = 8;
+  }
+  // 若玩家当前正好停在被自动升级为新版单格窄廊的地下层，安全重定位至该层入口空地，防止卡墙
+  if (upgradedBasementFloor) {
+    const safeSpawns: Record<number, [number, number]> = {
+      28: [1, 0],
+      29: [1, 10],
+      30: [9, 0],
+      32: [5, 1],
+    };
+    const sp = safeSpawns[currentFloor];
+    if (sp) {
+      heroX = sp[0];
+      heroY = sp[1];
+    }
   }
 
   return {
